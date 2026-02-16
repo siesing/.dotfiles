@@ -154,3 +154,37 @@ ch() {
         return 1
     fi
 }
+
+# show_rc  —  Display a summary of all functions and aliases.
+# Usage: show_rc
+show_rc() {
+    local rc_dir="$HOME/.dotfiles/.bashrc.d"
+    if [[ ! -d "$rc_dir" ]]; then
+        _warn "show_rc" "Directory not found: $rc_dir"
+        return 1
+    fi
+
+    local file
+    # Use shopt to not fail on no matches
+    shopt -s nullglob
+    local files=("$rc_dir"/*.sh)
+    shopt -u nullglob
+
+    if (( ${#files[@]} == 0 )); then
+        _warn "show_rc" "No .sh files found in $rc_dir"
+        return 1
+    fi
+
+    for file in "${files[@]}"; do
+        if [[ -f "$file" && -r "$file" ]]; then
+            # Check if the file has any matching comments before printing the header
+            if grep -q -E '^\s*#\s*.*\s*—\s*.*$' "$file"; then
+                printf '\n--- %s ---\n' "$(basename "$file")"
+                # Use grep to find comments, sed to format, and column to align.
+                grep -E '^\s*#\s*.*\s*—\s*.*$' "$file" | \
+                    sed -E 's/^\s*#\s*([^—]+)\s*—\s*(.*)\s*$/\1\t- \2/' | \
+                    column -t -s $'\t'
+            fi
+        fi
+    done
+}

@@ -23,5 +23,5 @@ if [ -d ~/.bashrc.d ]; then
 	done
 fi
 unset sh
-
+export PATH=~/.npm-global/bin:$PATH
 fastfetch
