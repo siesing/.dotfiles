@@ -13,6 +13,12 @@ _dotfiles_error() {
     return 1
 }
 
+_dotfiles_require_command() {
+    command -v "$1" >/dev/null 2>&1 && return 0
+    _dotfiles_error "$2" "required command not found: $1"
+    return 127
+}
+
 # cl  —  Change directory, list contents, and show file/dir count
 # Usage: cl [dir]
 cl() {
