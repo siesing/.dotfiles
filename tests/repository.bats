@@ -3,9 +3,10 @@ setup() {
 }
 
 @test "fastfetch is distro-neutral and network-free" {
-  run grep -F '"source": "Fedora"' "$REPO_ROOT/.config/fastfetch/config.jsonc"
+  run grep -zEq '"source"[[:space:]]*:' "$REPO_ROOT/.config/fastfetch/config.jsonc"
   [ "$status" -eq 1 ]
-  run grep -F '"type": "publicip"' "$REPO_ROOT/.config/fastfetch/config.jsonc"
+  run grep -zEq '"type"[[:space:]]*:[[:space:]]*"publicip"' \
+    "$REPO_ROOT/.config/fastfetch/config.jsonc"
   [ "$status" -eq 1 ]
 }
 
