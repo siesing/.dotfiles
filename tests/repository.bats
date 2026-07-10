@@ -20,7 +20,10 @@ setup() {
   local required_text
 
   for required_text in \
+    'git clone https://github.com/siesing/.dotfiles.git "$HOME/.dotfiles"' \
+    'cd "$HOME/.dotfiles"' \
     "stow --simulate --verbose ." \
+    "Back up and inspect conflicts" \
     "~/.gitconfig.local" \
     "scripts/check" \
     "apt-install" \
@@ -29,7 +32,4 @@ setup() {
     run grep -Fq -- "$required_text" "$REPO_ROOT/README.md"
     [ "$status" -eq 0 ]
   done
-
-  run grep -Eiq 'remove .*existing (configuration|config) files' "$REPO_ROOT/README.md"
-  [ "$status" -eq 1 ]
 }

@@ -13,17 +13,20 @@ Git configuration. Other distro examples remain commented.
 
 ## Requirements
 
-Required at runtime: `bash`, `git`, and GNU `stow`.
+Required at runtime: `bash`.
+Installation and maintenance use `git` and GNU `stow`.
 Verification uses `bats`, `shellcheck`, `shfmt`, and `fastfetch`.
 Optional helpers use `rsync`, `curl`, `iproute2`, `wireguard-tools`,
 `flatpak`, `nvm`, `npm`, `eza`, or `exa`.
 
 ## Safe installation
 
-    git clone https://github.com/siesing/.dotfiles.git
-    cd .dotfiles
+    git clone https://github.com/siesing/.dotfiles.git "$HOME/.dotfiles"
+    cd "$HOME/.dotfiles"
     stow --simulate --verbose .
 
+The location matters: from `$HOME/.dotfiles`, Stow's default target is
+`$HOME`, so the symlink magic lands where intended.
 Back up and inspect conflicts. If the preview looks right, give the
 dotfiles a high-five:
 
