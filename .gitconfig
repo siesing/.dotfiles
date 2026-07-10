@@ -1,3 +1,2 @@
-[user]
-	name = Fredrik Siesing
-	email = 4631265+siesing@users.noreply.github.com
+[include]
+	path = ~/.gitconfig.local
