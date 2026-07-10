@@ -1,5 +1,6 @@
 (^|/)\.git($|/)
 (^|/)\.gitignore$
+(^|/)\.superpowers($|/)
 (^|/)\.stow-local-ignore$
 (^|/)\.stowrc$
 (^|/)docs($|/)

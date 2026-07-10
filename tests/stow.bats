@@ -16,7 +16,8 @@ teardown() { rm -rf -- "$TEST_ROOT"; }
 
     forbidden=(
         docs scripts tests README.md LICENSE .git .gitignore
-        .stow-local-ignore .stowrc .bashrc.d/90-local.sh.example
+        .stow-local-ignore .stowrc .superpowers
+        .bashrc.d/90-local.sh.example
     )
     for path in "${forbidden[@]}"; do
         [ ! -e "$TEST_ROOT/target/$path" ]

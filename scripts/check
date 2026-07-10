@@ -31,7 +31,8 @@ if [[ ! -L $stow_target/.bashrc ]] ||
 fi
 for path in \
     docs scripts tests README.md LICENSE .git .gitignore \
-    .stow-local-ignore .stowrc .bashrc.d/90-local.sh.example; do
+    .stow-local-ignore .stowrc .superpowers \
+    .bashrc.d/90-local.sh.example; do
     if [[ -e $stow_target/$path || -L $stow_target/$path ]]; then
         printf 'Project-only path would be stowed: %s\n' "$path" >&2
         exit 1
