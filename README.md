@@ -1,51 +1,77 @@
 # .dotfiles
 
-Behold, the treasure trove of my .dotfiles containing .bash aliases, functions and configuration files! It's like a secret stash of awesomeness. Beyond the usual Linux aliases, we've got distro-specific ones for openSUSE Tumbleweed, Arch, and Fedora. Your command-line, your choice.
+Behold: a small treasure trove of Bash helpers and Linux configuration,
+ready to make a Debian or Ubuntu terminal feel like home.
 
 > :heart: **Remember Sharing Is Caring**
 
-## How to use
+## What is in the treasure chest?
 
-Clone, conquer, and make things happen! Get your hands on the repository like a pro. Make sure to clone it straight into `/home/⟨username⟩`.
+The repository contains a modular `.bashrc`, tested helper functions,
+Debian/Ubuntu and Flatpak aliases, Fastfetch configuration, and a public
+Git configuration. Other distro examples remain commented.
 
-```console
-git clone https://github.com/siesing/.dotfiles.git
-```
+## Requirements
 
-Then get your hands on [GNU Stow](https://www.gnu.org/software/stow/). It's brilliant with .dotfiles. Stow is present in most distro repos.
+Required at runtime: `bash`, `git`, and GNU `stow`.
+Verification uses `bats`, `shellcheck`, `shfmt`, and `fastfetch`.
+Optional helpers use `rsync`, `curl`, `iproute2`, `wireguard-tools`,
+`flatpak`, `nvm`, `npm`, `eza`, or `exa`.
 
-openSUSE
+## Safe installation
 
-```console
-sudo zypper in stow
-```
+    git clone https://github.com/siesing/.dotfiles.git
+    cd .dotfiles
+    stow --simulate --verbose .
 
-Arch
+Back up and inspect conflicts. If the preview looks right, give the
+dotfiles a high-five:
 
-```console
-sudo pacman -S stow
-```
+    stow .
 
-Fedora
+## Give Git your own identity
 
-```console
-sudo dnf install stow
-```
+    git config --file ~/.gitconfig.local user.name "Your Name"
+    git config --file ~/.gitconfig.local user.email "you@example.com"
 
-Debian/Ubuntu
+## Bash loading order
 
-```console
-sudo apt install stow
-```
+`.bashrc` loads readable `~/.bashrc.d/*.sh` files in numeric order:
+environment, functions, core aliases, system helpers, package aliases,
+Flatpak aliases, tool installers, and finally a local override.
 
-Then 'cd' into the `.dotfiles` directory. Now give those .dotfiles a high-five and hit the runway by running this [stow](https://www.gnu.org/software/stow/) command like there's no tomorrow.
+## Alias and function highlights
 
-> Note that `stow` cannot replace existing configuration files, so make sure to remove them before running the command.
+Try `mkcd`, `cl`, `bak`, `ch`, `count_files`, `public_ip`,
+`open_ports`, `wg_up`, and `wg_down`. Debian commands use explicit
+names such as `apt-update`, `apt-install`, and `apt-autoremove`.
 
-```console
-stow .
-```
+## Migrating from older aliases
 
-This creates super-powered magical symlinks in your `$HOME` directory to the correct locations, where all the cool aliases and configurations hang out.
+- Use `mkcd` instead of `md` and `lns` instead of `sl`.
+- Use `count_files`, `public_ip`, and `open_ports` instead of their old aliases.
+- Use `wg_up` and `wg_down` instead of `wgup` and `wgdown`.
+- Use `apt-*` names instead of generic package aliases.
+- The dangerous `rd` and root editor aliases are gone.
+- `..` now goes up one directory and `...` goes up two.
 
-Ready for a joyride? Buckle up and open a new terminal for some serious fun! :tada:
+## Machine-local overrides
+
+Put local settings in `.bashrc.d/90-local.sh`. The file is ignored by
+Git and loads last; `90-local.sh.example` explains the boundary.
+
+## Check everything
+
+    ./scripts/check
+
+## Uninstall
+
+    stow --simulate --delete --verbose .
+    stow --delete .
+
+## Troubleshooting
+
+Start with `./scripts/check` and read the first failure. Optional tools
+are guarded, so missing NVM or Flatpak must not break startup.
+
+Ready for a joyride? Buckle up and open a new terminal! :tada:

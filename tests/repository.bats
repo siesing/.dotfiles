@@ -15,3 +15,21 @@ setup() {
   [ ! -e "$REPO_ROOT/.config/kitty" ]
   [ ! -e "$REPO_ROOT/.bashrc.d/kitty.sh" ]
 }
+
+@test "README documents safe setup, migration, and removal" {
+  local required_text
+
+  for required_text in \
+    "stow --simulate --verbose ." \
+    "~/.gitconfig.local" \
+    "scripts/check" \
+    "apt-install" \
+    "mkcd" \
+    "stow --delete ."; do
+    run grep -Fq -- "$required_text" "$REPO_ROOT/README.md"
+    [ "$status" -eq 0 ]
+  done
+
+  run grep -Eiq 'remove .*existing (configuration|config) files' "$REPO_ROOT/README.md"
+  [ "$status" -eq 1 ]
+}
