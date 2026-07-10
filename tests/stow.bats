@@ -7,15 +7,19 @@ setup() {
 teardown() { rm -rf -- "$TEST_ROOT"; }
 
 @test "stow includes dotfiles and excludes project-only paths" {
-    run stow --simulate --verbose=2 --target="$TEST_ROOT/target" \
-        --dir="$REPO_ROOT" .
+    run stow --target="$TEST_ROOT/target" --dir="$REPO_ROOT" .
 
     [ "$status" -eq 0 ]
-    [[ "$output" == *".bashrc"* ]]
-    [[ "$output" == *".config"* ]]
+    [ -L "$TEST_ROOT/target/.bashrc" ]
+    [ -e "$TEST_ROOT/target/.config/fastfetch/config.jsonc" ]
+    [ -e "$TEST_ROOT/target/.bashrc.d/10-environment.sh" ]
 
-    run grep -E \
-        '^LINK: ((docs|scripts|tests)(/|[[:space:]])|README\.md[[:space:]]|LICENSE[[:space:]]|\.git(/|[[:space:]])|\.gitignore[[:space:]]|\.stow-local-ignore[[:space:]]|.*90-local\.sh\.example)' \
-        <<<"$output"
-    [ "$status" -eq 1 ]
+    forbidden=(
+        docs scripts tests README.md LICENSE .git .gitignore
+        .stow-local-ignore .stowrc .bashrc.d/90-local.sh.example
+    )
+    for path in "${forbidden[@]}"; do
+        [ ! -e "$TEST_ROOT/target/$path" ]
+        [ ! -L "$TEST_ROOT/target/$path" ]
+    done
 }

@@ -1,6 +1,7 @@
 (^|/)\.git($|/)
 (^|/)\.gitignore$
 (^|/)\.stow-local-ignore$
+(^|/)\.stowrc$
 (^|/)docs($|/)
 (^|/)scripts($|/)
 (^|/)tests($|/)

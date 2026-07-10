@@ -21,13 +21,19 @@ bats tests
 git diff --check
 git config --file .gitconfig --list >/dev/null
 fastfetch -c .config/fastfetch/config.jsonc >/dev/null
-stow_output=$(mktemp)
 stow_target=$(mktemp -d)
-trap 'rm -f -- "$stow_output"; rm -rf -- "$stow_target"' EXIT
-stow --simulate --verbose=2 --target="$stow_target" . \
-    >"$stow_output" 2>&1
-if grep -E '(^|/)(docs|scripts|tests)(/|$)|README\.md|LICENSE|90-local\.sh\.example' \
-    "$stow_output"; then
-    printf 'Project-only path would be stowed\n' >&2
+trap 'rm -rf -- "$stow_target"' EXIT
+stow --target="$stow_target" .
+if [[ ! -L $stow_target/.bashrc ]] ||
+    [[ ! -e $stow_target/.config/fastfetch/config.jsonc ]]; then
+    printf 'Intended dotfile was not stowed\n' >&2
     exit 1
 fi
+for path in \
+    docs scripts tests README.md LICENSE .git .gitignore \
+    .stow-local-ignore .stowrc .bashrc.d/90-local.sh.example; do
+    if [[ -e $stow_target/$path || -L $stow_target/$path ]]; then
+        printf 'Project-only path would be stowed: %s\n' "$path" >&2
+        exit 1
+    fi
+done
