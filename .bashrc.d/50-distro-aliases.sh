@@ -58,12 +58,12 @@
 #######################
 
 # apt
-alias apt-update='sudo apt update'                          # update package lists
-alias apt-upgrade='sudo apt upgrade'                        # upgrade system
-alias apt-install='sudo apt install'                        # install a package
-alias apt-remove='sudo apt remove'                          # remove a package
-alias apt-autoremove='sudo apt autoremove'                  # remove unused dependencies
-alias apt-search='apt-cache search'                         # search for a package
-alias apt-clean='sudo apt clean'                            # clean up downloaded package files
-alias apt-info='apt-cache show'                             # view package information
-alias apt-list='apt list --installed'                       # list installed packages
+alias apt-update='sudo apt update'         # update package lists
+alias apt-upgrade='sudo apt upgrade'       # upgrade system
+alias apt-install='sudo apt install'       # install a package
+alias apt-remove='sudo apt remove'         # remove a package
+alias apt-autoremove='sudo apt autoremove' # remove unused dependencies
+alias apt-search='apt-cache search'        # search for a package
+alias apt-clean='sudo apt clean'           # clean up downloaded package files
+alias apt-info='apt-cache show'            # view package information
+alias apt-list='apt list --installed'      # list installed packages

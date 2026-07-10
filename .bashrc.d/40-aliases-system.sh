@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 
 count_files() {
-    if (($# > 1)); then printf 'Usage: count_files [directory]\n' >&2; return 2; fi
+    if (($# > 1)); then
+        printf 'Usage: count_files [directory]\n' >&2
+        return 2
+    fi
     _dotfiles_require_command find count_files || return
     local dir=${1:-.}
-    [[ -d $dir ]] || { _dotfiles_error count_files "'$dir' is not a directory"; return 1; }
+    [[ -d $dir ]] || {
+        _dotfiles_error count_files "'$dir' is not a directory"
+        return 1
+    }
     command find "$dir" -type f -printf '\0' | command wc -c
 }
 
@@ -39,7 +45,10 @@ services_running() {
 }
 
 wg_up() {
-    (($# <= 1)) || { printf 'Usage: wg_up [interface]\n' >&2; return 2; }
+    (($# <= 1)) || {
+        printf 'Usage: wg_up [interface]\n' >&2
+        return 2
+    }
     _dotfiles_require_command sudo wg_up || return
     _dotfiles_require_command wg-quick wg_up || return
     local interface=${1:-wg0}
@@ -47,7 +56,10 @@ wg_up() {
 }
 
 wg_down() {
-    (($# <= 1)) || { printf 'Usage: wg_down [interface]\n' >&2; return 2; }
+    (($# <= 1)) || {
+        printf 'Usage: wg_down [interface]\n' >&2
+        return 2
+    }
     _dotfiles_require_command sudo wg_down || return
     _dotfiles_require_command wg-quick wg_down || return
     local interface=${1:-wg0}
