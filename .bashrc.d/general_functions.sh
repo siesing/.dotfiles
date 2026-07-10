@@ -16,11 +16,13 @@ _dotfiles_error() {
 # cl  —  Change directory, list contents, and show file/dir count
 # Usage: cl [dir]
 cl() {
-    local -r dir="${1:-$PWD}"
+    if (($# > 1)); then
+        printf 'Usage: cl [directory]\n' >&2
+        return 2
+    fi
+    local dir=${1:-$PWD}
 
-    # EAFP Principle: Attempt the action first, then handle exceptions.
     if ! builtin cd -P -- "$dir"; then
-        # If cd fails, now we diagnose the reason for a better error message.
         if [[ ! -e $dir ]]; then
             _dotfiles_error "cl" "'$dir' does not exist"
         elif [[ ! -d $dir ]]; then
@@ -33,41 +35,24 @@ cl() {
         return 1
     fi
 
-    if [[ ! -r . ]]; then
-        _dotfiles_warn "cl" "cannot read directory contents (permission denied)"
-        return 0
-    fi
-
-    # List contents. Flags like --group-directories-first are GNU-specific.
     if command -v eza >/dev/null 2>&1; then
-        eza -lag --group-directories-first --time-style=long-iso || _dotfiles_warn "cl" "listing failed"
+        command eza -lag --group-directories-first --time-style=long-iso ||
+            _dotfiles_warn "cl" "listing failed"
     elif command -v exa >/dev/null 2>&1; then
-        exa -lag --group-directories-first --time-style=long-iso || _dotfiles_warn "cl" "listing failed"
+        command exa -lag --group-directories-first --time-style=long-iso ||
+            _dotfiles_warn "cl" "listing failed"
     else
-        command ls -Alh --group-directories-first --time-style="+%Y-%m-%d %H:%M" --color=auto || _dotfiles_warn "cl" "listing failed"
+        command ls -Alh --group-directories-first \
+            --time-style="+%Y-%m-%d %H:%M" --color=auto ||
+            _dotfiles_warn "cl" "listing failed"
     fi
 
-    # Count files & directories using find for performance
-    (
-        local -i num_dirs=0 num_files=0
-
-        if find . -maxdepth 1 -printf '' 2>/dev/null; then # GNU/BSD-find detected
-            num_dirs=$(find . -mindepth 1 -maxdepth 1 -type d -print0 | grep -cz . || true)
-            num_files=$(find . -mindepth 1 -maxdepth 1 ! -type d -print0 | grep -cz . || true)
-        else
-            # BusyBox or ancient find – fall back to the old glob method
-            local f
-            shopt -s nullglob dotglob
-            for f in * .[!.]* ..?*; do
-                if [[ -d $f ]]; then
-                    ((num_dirs++))
-                else
-                    ((num_files++))
-                fi
-            done
-        fi
-        printf '(%d dir(s), %d file(s))\n' "$num_dirs" "$num_files"
-    )
+    local num_dirs num_files
+    num_dirs=$(command find . -mindepth 1 -maxdepth 1 -type d -printf '\0' |
+        command wc -c)
+    num_files=$(command find . -mindepth 1 -maxdepth 1 ! -type d -printf '\0' |
+        command wc -c)
+    printf '(%d dir(s), %d file(s))\n' "$num_dirs" "$num_files"
 }
 
 # mkcd  —  Create directory (including parents) and cd into it

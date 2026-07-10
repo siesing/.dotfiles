@@ -8,6 +8,30 @@ setup() {
 }
 teardown() { rm -rf -- "$TEST_ROOT"; }
 
+@test "cl changes directory and counts direct entries" {
+    mkdir -p "$TEST_ROOT/place/subdir"
+    touch "$TEST_ROOT/place/file one" "$TEST_ROOT/place/.hidden"
+    run env HOME="$TEST_HOME" FUNCTIONS_FILE="$FUNCTIONS_FILE" TEST_ROOT="$TEST_ROOT" \
+        bash -c 'source "$FUNCTIONS_FILE"; cl "$TEST_ROOT/place"; printf "pwd=%s\n" "$PWD"'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"(1 dir(s), 2 file(s))"* ]]
+    [[ "$output" == *"pwd=$TEST_ROOT/place"* ]]
+}
+
+@test "cl rejects a missing directory" {
+    run env HOME="$TEST_HOME" FUNCTIONS_FILE="$FUNCTIONS_FILE" TEST_ROOT="$TEST_ROOT" \
+        bash -c 'source "$FUNCTIONS_FILE"; cl "$TEST_ROOT/missing"'
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"does not exist"* ]]
+}
+
+@test "cl rejects more than one argument" {
+    run env HOME="$TEST_HOME" FUNCTIONS_FILE="$FUNCTIONS_FILE" TEST_ROOT="$TEST_ROOT" \
+        bash -c 'source "$FUNCTIONS_FILE"; cl "$TEST_ROOT" ignored'
+    [ "$status" -eq 2 ]
+    [[ "$output" == *"Usage: cl [directory]"* ]]
+}
+
 @test "bak creates a second backup and preserves enabled noclobber" {
     printf 'payload\n' >"$TEST_ROOT/source"
     # shellcheck disable=SC2016 # Variables expand in the child shell.
