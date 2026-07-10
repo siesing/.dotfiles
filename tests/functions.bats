@@ -4,7 +4,7 @@ setup() {
     mkdir -- "$TEST_HOME"
     export HOME="$TEST_HOME"
     REPO_ROOT=$(builtin cd -- "$BATS_TEST_DIRNAME/.." && pwd -P)
-    FUNCTIONS_FILE="${FUNCTIONS_FILE:-$REPO_ROOT/.bashrc.d/general_functions.sh}"
+    FUNCTIONS_FILE="${FUNCTIONS_FILE:-$REPO_ROOT/.bashrc.d/20-functions.sh}"
 }
 teardown() { rm -rf -- "$TEST_ROOT"; }
 

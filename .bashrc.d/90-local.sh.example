@@ -1,0 +1,2 @@
+# Machine-specific overrides go in 90-local.sh.
+# The real file is ignored by Git and loaded last.

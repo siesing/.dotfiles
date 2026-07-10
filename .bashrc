@@ -12,16 +12,13 @@
 
 export PS1="\w\n   " ## requires a nerd font to display correctly
 
-test -s ~/.alias && . ~/.alias || true
+if [[ -r $HOME/.alias ]]; then source "$HOME/.alias"; fi
 
 # Load user specific aliases and functions
-if [ -d ~/.bashrc.d ]; then
-	for sh in ~/.bashrc.d/*; do
-		if [ -f "$sh" ]; then
-			. "$sh"
-		fi
+if [[ -d $HOME/.bashrc.d ]]; then
+	for _dotfiles_rc_file in "$HOME"/.bashrc.d/*.sh; do
+		[[ -r $_dotfiles_rc_file ]] || continue
+		source "$_dotfiles_rc_file"
 	done
+    unset _dotfiles_rc_file
 fi
-unset sh
-
-fastfetch
