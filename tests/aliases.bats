@@ -43,3 +43,36 @@ teardown() { rm -rf -- "$TEST_ROOT"; }
         '
     [ "$status" -eq 0 ]
 }
+
+@test "count_files accepts an existing relative directory beginning with a dash" {
+    mkdir -p -- "$TEST_ROOT/-files/nested"
+    touch -- "$TEST_ROOT/-files/one" "$TEST_ROOT/-files/nested/two"
+
+    run env REPO_ROOT="$REPO_ROOT" TEST_ROOT="$TEST_ROOT" \
+        bash --noprofile --norc -c '
+            source "$REPO_ROOT/.bashrc.d/20-functions.sh"
+            source "$REPO_ROOT/.bashrc.d/40-aliases-system.sh"
+            cd -- "$TEST_ROOT"
+            count_files -files
+        '
+
+    [ "$status" -eq 0 ]
+    [ "$output" -eq 2 ]
+}
+
+@test "count_files propagates find failures without printing a count" {
+    mkdir -p -- "$TEST_ROOT/bin" "$TEST_ROOT/files"
+    printf '%s\n' '#!/usr/bin/env bash' 'exit 73' >"$TEST_ROOT/bin/find"
+    chmod +x "$TEST_ROOT/bin/find"
+
+    run env PATH="$TEST_ROOT/bin:$PATH" REPO_ROOT="$REPO_ROOT" \
+        TEST_ROOT="$TEST_ROOT" bash --noprofile --norc -c '
+            set +o pipefail
+            source "$REPO_ROOT/.bashrc.d/20-functions.sh"
+            source "$REPO_ROOT/.bashrc.d/40-aliases-system.sh"
+            count_files "$TEST_ROOT/files"
+        '
+
+    [ "$status" -eq 73 ]
+    [ -z "$output" ]
+}

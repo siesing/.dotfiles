@@ -11,7 +11,17 @@ count_files() {
         _dotfiles_error count_files "'$dir' is not a directory"
         return 1
     }
-    command find "$dir" -type f -printf '\0' | command wc -c
+    if [[ $dir == -* ]]; then
+        dir=./$dir
+    fi
+    local count
+    count=$(
+        command find "$dir" -type f -printf '\0' | command wc -c
+        local pipeline_status=("${PIPESTATUS[@]}")
+        ((pipeline_status[0] == 0)) || exit "${pipeline_status[0]}"
+        ((pipeline_status[1] == 0)) || exit "${pipeline_status[1]}"
+    ) || return
+    printf '%s\n' "$count"
 }
 
 public_ip() {

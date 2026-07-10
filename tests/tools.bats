@@ -1,4 +1,5 @@
 setup() {
+    bats_require_minimum_version 1.5.0
     TEST_ROOT=$(mktemp -d)
     TEST_HOME="$TEST_ROOT/home"
     mkdir -p -- "$TEST_HOME" "$TEST_ROOT/bin"
@@ -33,14 +34,13 @@ teardown() { rm -rf -- "$TEST_ROOT"; }
 }
 
 @test "tool installers fail clearly when npm is unavailable" {
-    run env HOME="$TEST_HOME" PATH=/nonexistent FUNCTIONS_FILE="$FUNCTIONS_FILE" \
+    run -127 env HOME="$TEST_HOME" PATH=/nonexistent FUNCTIONS_FILE="$FUNCTIONS_FILE" \
         TOOLS_FILE="$TOOLS_FILE" /bin/bash --noprofile --norc -c '
             source "$FUNCTIONS_FILE"
             source "$TOOLS_FILE"
             install_codex
         '
 
-    [ "$status" -eq 127 ]
     [[ "$output" == *"required command not found: npm"* ]]
 }
 
