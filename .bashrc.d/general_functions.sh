@@ -130,14 +130,14 @@ bak() (
     local -i index=0
     while :; do
         ((index == 0)) && dst=$base || dst=$base.$index
-        if command ln -T -- "$tmp" "$dst" 2>"$error_file"; then
+        if command ln -T -- "$tmp" "$dst" 2>|"$error_file"; then
             command rm -f -- "$tmp" "$error_file"
             trap - EXIT INT TERM
             printf 'Created %s\n' "$dst"
             return 0
         fi
         if [[ -e $dst || -L $dst ]]; then
-            ((index++))
+            ((++index))
             continue
         fi
         _dotfiles_error bak "cannot create '$dst': $(<"$error_file")"
