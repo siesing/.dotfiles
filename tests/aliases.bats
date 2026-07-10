@@ -15,6 +15,13 @@ teardown() { rm -rf -- "$TEST_ROOT"; }
                 source "$module"
             done
             alias lns .. ...
+            for package_alias in apt-update apt-upgrade apt-install apt-remove \
+                apt-autoremove apt-search apt-info apt-list apt-clean; do
+                alias "$package_alias" >/dev/null 2>&1 || exit 1
+            done
+            for generic_alias in update upgrade install remove search info list clean; do
+                ! alias "$generic_alias" >/dev/null 2>&1 || exit 1
+            done
             for removed in . rd md nano vim count myip openports wgup wgdown; do
                 ! alias "$removed" >/dev/null 2>&1 || exit 1
             done
