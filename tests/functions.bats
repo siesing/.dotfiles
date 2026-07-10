@@ -1,0 +1,37 @@
+setup() {
+    REPO_ROOT=$(builtin cd -- "$BATS_TEST_DIRNAME/.." && pwd -P)
+    FUNCTIONS_FILE="${FUNCTIONS_FILE:-$REPO_ROOT/.bashrc.d/general_functions.sh}"
+    TEST_ROOT=$(mktemp -d)
+}
+teardown() { rm -rf -- "$TEST_ROOT"; }
+
+@test "bak creates .bak and .bak.1 without shell-state leaks" {
+    printf 'payload\n' >"$TEST_ROOT/source file"
+    # shellcheck disable=SC2016 # Variables expand in the child shell.
+    run env FUNCTIONS_FILE="$FUNCTIONS_FILE" TEST_ROOT="$TEST_ROOT" \
+        bash --noprofile --norc -c '
+                source "$FUNCTIONS_FILE"; umask 0022; set +o noclobber
+                bak "$TEST_ROOT/source file"; bak "$TEST_ROOT/source file"
+                printf "umask=%s\n" "$(umask)"
+                set -o | command grep "^noclobber"
+            '
+    [ "$status" -eq 0 ]
+    [ -f "$TEST_ROOT/source file.bak" ]
+    [ -f "$TEST_ROOT/source file.bak.1" ]
+    [ "$(find "$TEST_ROOT" -maxdepth 1 -type f | wc -l)" -eq 3 ]
+    [[ "$output" == *"umask=0022"* ]]
+    [[ "$output" == *"noclobber"*off* ]]
+}
+
+@test "bak rejects missing and symlink sources without artifacts" {
+    ln -s missing "$TEST_ROOT/link"
+    # shellcheck disable=SC2016 # Variables expand in the child shell.
+    run env FUNCTIONS_FILE="$FUNCTIONS_FILE" TEST_ROOT="$TEST_ROOT" \
+        bash -c 'source "$FUNCTIONS_FILE"; bak "$TEST_ROOT/missing"'
+    [ "$status" -ne 0 ]
+    # shellcheck disable=SC2016 # Variables expand in the child shell.
+    run env FUNCTIONS_FILE="$FUNCTIONS_FILE" TEST_ROOT="$TEST_ROOT" \
+        bash -c 'source "$FUNCTIONS_FILE"; bak "$TEST_ROOT/link"'
+    [ "$status" -ne 0 ]
+    [ ! -e "$TEST_ROOT/link.bak" ]
+}
