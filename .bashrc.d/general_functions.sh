@@ -134,18 +134,26 @@ bak() (
 # ch  —  Search command history (literal match, robust against options)
 # Usage: ch <pattern>
 ch() {
-    if (($# == 0)); then
+    if (($# != 1)); then
         printf 'Usage: ch <pattern>\n' >&2
         return 2
     fi
-    local -r pattern="$1"
-
-    if ! builtin fc -l 1 | grep -F -- "$pattern"; then
-        if (($? == 1)); then
-            _dotfiles_warn "ch" "no matches for '$pattern'"
-        else
-            _dotfiles_error "ch" "history search failed"
-        fi
-        return 1
+    local pattern=$1
+    builtin fc -l 1 | command grep -F -- "$pattern"
+    local -a statuses=("${PIPESTATUS[@]}")
+    if ((statuses[0] != 0)); then
+        _dotfiles_error ch "history search failed"
+        return "${statuses[0]}"
     fi
+    case ${statuses[1]} in
+        0) return 0 ;;
+        1)
+            _dotfiles_warn ch "no matches for '$pattern'"
+            return 1
+            ;;
+        *)
+            _dotfiles_error ch "grep failed"
+            return "${statuses[1]}"
+            ;;
+    esac
 }

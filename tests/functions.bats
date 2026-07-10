@@ -119,3 +119,27 @@ teardown() { rm -rf -- "$TEST_ROOT"; }
     run bash -c 'source "$1"; mkcd a b' _ "$FUNCTIONS_FILE"
     [ "$status" -eq 2 ]
 }
+
+@test "ch distinguishes match and no match" {
+    run bash --noprofile --norc -ic \
+        'source "$1"; history -s unique_history_value; ch unique_history_value' \
+        _ "$FUNCTIONS_FILE"
+    [ "$status" -eq 0 ]
+    run bash --noprofile --norc -ic \
+        'source "$1"; history -s unique_history_value; ch absent_value' \
+        _ "$FUNCTIONS_FILE"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no matches"* && "$output" != *"history search failed"* ]]
+}
+
+@test "sourcing helpers preserves options IFS and umask" {
+    run bash -c '
+        set +e +u; set +o pipefail; IFS=" "; umask 0022
+        source "$1"
+        set -o | grep -E "^(errexit|nounset|pipefail)"
+        printf "ifs=%q umask=%s\n" "$IFS" "$(umask)"
+    ' _ "$FUNCTIONS_FILE"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"ifs=\\  umask=0022"* ]]
+    [[ "$output" != *$'\ton'* ]]
+}
