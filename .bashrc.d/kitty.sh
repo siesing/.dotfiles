@@ -1,1 +1,0 @@
-alias s='kitten ssh'
