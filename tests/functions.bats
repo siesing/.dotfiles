@@ -72,3 +72,26 @@ teardown() { rm -rf -- "$TEST_ROOT"; }
     [ "$status" -ne 0 ]
     [ ! -e "$TEST_ROOT/link.bak" ]
 }
+
+@test "mkcd creates and enters exactly one directory" {
+    run env FUNCTIONS_FILE="$FUNCTIONS_FILE" TEST_ROOT="$TEST_ROOT" \
+        bash -c 'source "$FUNCTIONS_FILE"; mkcd "$TEST_ROOT/new dir"; pwd'
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"$TEST_ROOT/new dir"* ]]
+}
+
+@test "mkcd stops after the first error" {
+    touch "$TEST_ROOT/existing"
+    run env FUNCTIONS_FILE="$FUNCTIONS_FILE" TEST_ROOT="$TEST_ROOT" \
+        bash -c 'source "$FUNCTIONS_FILE"; mkcd "$TEST_ROOT/existing"'
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"is not a directory"* ]]
+    [[ "$output" != *"mkdir failed"* && "$output" != *"cannot cd"* ]]
+}
+
+@test "mkcd requires one argument" {
+    run bash -c 'source "$1"; mkcd' _ "$FUNCTIONS_FILE"
+    [ "$status" -eq 2 ]
+    run bash -c 'source "$1"; mkcd a b' _ "$FUNCTIONS_FILE"
+    [ "$status" -eq 2 ]
+}

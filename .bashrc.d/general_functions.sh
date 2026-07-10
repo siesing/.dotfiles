@@ -77,23 +77,24 @@ mkcd() {
         printf 'Usage: mkcd <directory>\n' >&2
         return 2
     fi
-    local -r dir="$1"
+    local dir=$1
 
     if [[ -e $dir && ! -d $dir ]]; then
-        _dotfiles_error "mkcd" "'$dir' exists and is not a directory"
+        _dotfiles_error mkcd "'$dir' exists and is not a directory"
+        return 1
     fi
 
-    if ! mkdir -p -- "$dir"; then
-        _dotfiles_error "mkcd" "mkdir failed for '$dir'"
-    fi
+    command mkdir -p -- "$dir" ||
+        {
+            _dotfiles_error mkcd "mkdir failed for '$dir'"
+            return 1
+        }
 
-    if ! builtin cd -P -- "$dir"; then
-        # If cd fails after a successful mkdir, attempt to clean up the directory.
-        # 'rmdir' is safe as it only removes empty directories.
-        # A warning is only shown if the cleanup itself fails.
-        rmdir -- "$dir" 2>/dev/null || _dotfiles_warn "mkcd" "Leftover directory: '$dir' could not be removed."
-        _dotfiles_error "mkcd" "Failed to cd into '$dir' after creation"
-    fi
+    builtin cd -P -- "$dir" ||
+        {
+            _dotfiles_error mkcd "cannot cd into '$dir'"
+            return 1
+        }
 }
 
 # bak  —  Create backup: file -> file.bak, or file.bak.N on collision
