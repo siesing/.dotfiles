@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-set -u
+set -eu
 repo_root=$(builtin cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 builtin cd -- "$repo_root" || exit 1
-required=(bash shellcheck shfmt bats)
+required=(bash shellcheck shfmt bats git stow fastfetch)
 missing=()
 for tool in "${required[@]}"; do
     command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
@@ -15,6 +15,19 @@ mapfile -d '' shell_files < <(
     find . -path './.git' -prune -o -type f -name '*.sh' -print0
 )
 bash -n "${shell_files[@]}"
-shellcheck -x "${shell_files[@]}"
+shellcheck -x -s bash -e SC1091 "${shell_files[@]}"
 shfmt -d -i 4 -ci "${shell_files[@]}"
 bats tests
+git diff --check
+git config --file .gitconfig --list >/dev/null
+fastfetch -c .config/fastfetch/config.jsonc >/dev/null
+stow_output=$(mktemp)
+stow_target=$(mktemp -d)
+trap 'rm -f -- "$stow_output"; rm -rf -- "$stow_target"' EXIT
+stow --simulate --verbose=2 --target="$stow_target" . \
+    >"$stow_output" 2>&1
+if grep -E '(^|/)(docs|scripts|tests)(/|$)|README\.md|LICENSE|90-local\.sh\.example' \
+    "$stow_output"; then
+    printf 'Project-only path would be stowed\n' >&2
+    exit 1
+fi

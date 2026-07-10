@@ -1,0 +1,9 @@
+(^|/)\.git($|/)
+(^|/)\.gitignore$
+(^|/)\.stow-local-ignore$
+(^|/)docs($|/)
+(^|/)scripts($|/)
+(^|/)tests($|/)
+(^|/)README\.md$
+(^|/)LICENSE$
+(^|/)\.bashrc\.d/90-local\.sh\.example$
