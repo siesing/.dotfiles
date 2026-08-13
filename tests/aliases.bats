@@ -14,7 +14,7 @@ teardown() { rm -rf -- "$TEST_ROOT"; }
             for module in "$REPO_ROOT"/.bashrc.d/[0-9][0-9]-*.sh; do
                 source "$module"
             done
-            alias lns .. ...
+            alias lns cd .. ...
             for package_alias in apt-update apt-upgrade apt-install apt-remove \
                 apt-autoremove apt-search apt-info apt-list apt-clean; do
                 alias "$package_alias" >/dev/null 2>&1 || exit 1
