@@ -24,18 +24,6 @@ count_files() {
     printf '%s\n' "$count"
 }
 
-public_ip() {
-    (($# == 0)) || return 2
-    _dotfiles_require_command curl public_ip || return
-    command curl --fail --silent --show-error https://ipinfo.io/ip
-}
-
-open_ports() {
-    (($# == 0)) || return 2
-    _dotfiles_require_command ss open_ports || return
-    command ss -tulpen
-}
-
 _dotfiles_list_services() {
     local helper=$1 filter=$2
     shift 2
@@ -47,21 +35,22 @@ _dotfiles_list_services() {
 services_active() { _dotfiles_list_services services_active --state=active "$@"; }
 services_all() { _dotfiles_list_services services_all --all "$@"; }
 services_running() { _dotfiles_list_services services_running --state=running "$@"; }
+services_failed() { _dotfiles_list_services services_failed --state=failed "$@"; }
 
-_dotfiles_wg_quick() {
-    local helper=$1 action=$2
-    shift 2
-    if (($# > 1)); then
-        printf 'Usage: %s [interface]\n' "$helper" >&2
-        return 2
-    fi
-    _dotfiles_require_command sudo "$helper" || return
-    _dotfiles_require_command wg-quick "$helper" || return
-    command sudo wg-quick "$action" "${1:-wg0}"
+services_installed() {
+    (($# == 0)) || return 2
+    _dotfiles_require_command systemctl services_installed || return
+    command systemctl list-unit-files --type=service
 }
 
-wg_up() { _dotfiles_wg_quick wg_up up "$@"; }
-wg_down() { _dotfiles_wg_quick wg_down down "$@"; }
+logs() {
+    if (($# < 1 || $# > 2)) || [[ -z $1 || ! ${2-100} =~ ^[1-9][0-9]*$ ]]; then
+        printf 'Usage: logs <service> [lines]\n' >&2
+        return 2
+    fi
+    _dotfiles_require_command journalctl logs || return
+    command journalctl --unit="$1" --lines="${2-100}" --no-pager
+}
 
 system_reboot() {
     (($# == 0)) || return 2
@@ -74,3 +63,13 @@ system_shutdown() {
     _dotfiles_require_command sudo system_shutdown || return
     command sudo shutdown -h now
 }
+
+alias boot_errors='journalctl -b -p err --no-pager'
+
+boot_time() (
+    (($# == 0)) || return 2
+    _dotfiles_require_command systemd-analyze boot_time || return
+    command systemd-analyze time || return
+    set -o pipefail
+    command systemd-analyze --no-pager blame | command sed -n '1,10p'
+)

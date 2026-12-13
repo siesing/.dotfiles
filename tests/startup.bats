@@ -4,7 +4,26 @@ setup() {
     setup_test_home
     export INTEGRATIONS="$REPO_ROOT/.bashrc.d/80-integrations.sh"
     source "$FUNCTIONS_FILE"
+    source "$REPO_ROOT/.bashrc.d/40-aliases-system.sh"
     source "$INTEGRATIONS"
+}
+
+@test "boot helpers show current boot errors, total time and ten slowest units" {
+    [[ ${BASH_ALIASES[boot_errors]} == "journalctl -b -p err --no-pager" ]]
+    stub_command systemd-analyze '
+        case "$*" in
+            time) echo summary ;;
+            "--no-pager blame") seq 12 ;;
+            *) exit 12 ;;
+        esac'
+    run -0 boot_time
+    [ "${#lines[@]}" = 11 ]
+    [ "${lines[0]}" = summary ]
+    [ "${lines[10]}" = 10 ]
+    run -2 boot_time extra
+    stub_command systemd-analyze '[[ $1 == time ]] || exit 42'
+    run -42 boot_time
+    PATH=/nonexistent run -127 boot_time
 }
 
 @test "bash_reload rejects arguments and noninteractive shells" {

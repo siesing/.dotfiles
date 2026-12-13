@@ -73,6 +73,17 @@ unless your startup files define them again.
 | `disks` | Show disks, partitions, filesystem types and mount points. |
 | `disk_usage ~` | Show space used by immediate entries, including hidden ones, largest first. |
 | `largest_files ~/Downloads 5` | Find the largest regular files recursively by logical size. Defaults to 10. |
+| `http_status https://example.com` | Follow HTTP(S) redirects and show final URL, status, redirect count and timing. |
+| `network_info` | Show local addresses, default routes, DNS and WireGuard interfaces. Queries ipinfo.io for your public IP. |
+| `local_ips` | Show addresses on active network interfaces. |
+| `port_info 5173` | List local TCP and UDP listeners and visible process details. |
+| `wg_status wg0` | Show WireGuard status using sudo. Defaults to wg0. |
+| `boot_time` | Show boot duration and the ten longest unit activation times. |
+| `boot_errors` | Show errors from the current boot. |
+| `services_all` | List loaded services, including inactive units. |
+| `services_installed` | List installed systemd service files and their enablement states. |
+| `services_failed` | List failed systemd services. |
+| `logs nginx 50` | Print journal entries for a service. Defaults to 100 lines. |
 
 ## Alias and function highlights
 
