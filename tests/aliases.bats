@@ -16,7 +16,8 @@ setup() {
     run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
         [[ ${BASH_ALIASES[lns]} == "ln -s --" ]] || exit 1
         [[ ${BASH_ALIASES[cd]} == cl ]] || exit 1
-        for action in update upgrade install remove autoremove search info list clean; do
+        [[ ${BASH_ALIASES[finfo]} == "flatpak info" ]] || exit 1
+        for action in update upgrade install remove autoremove search info list clean upgradable; do
             alias "a$action" >/dev/null || exit 1
             ! alias "apt-$action" >/dev/null 2>&1 || exit 1
             ! alias "$action" >/dev/null 2>&1 || exit 1
@@ -31,13 +32,14 @@ setup() {
 @test "Debian and Ubuntu shortcuts map to the expected APT commands" {
     run bash --noprofile --norc -c '
         source "$HOME/.bashrc.d/50-apt-aliases.sh" || exit 1
-        [[ ${#BASH_ALIASES[@]} == 9 ]] || exit 1
+        [[ ${#BASH_ALIASES[@]} == 10 ]] || exit 1
         for action in update upgrade install remove autoremove clean; do
             [[ ${BASH_ALIASES[a$action]} == "sudo apt $action" ]] || exit 1
         done
         [[ ${BASH_ALIASES[asearch]} == "apt-cache search" ]] || exit 1
         [[ ${BASH_ALIASES[ainfo]} == "apt-cache show" ]] || exit 1
-        [[ ${BASH_ALIASES[alist]} == "apt list --installed" ]]
+        [[ ${BASH_ALIASES[alist]} == "apt list --installed" ]] || exit 1
+        [[ ${BASH_ALIASES[aupgradable]} == "apt list --upgradable" ]]
     '
     [ "$status" -eq 0 ]
 }
@@ -65,6 +67,16 @@ setup() {
         done
     '
     [ "$status" -eq 0 ]
+}
+
+@test "Flatpak shortcuts distinguish installed apps, available updates and running apps" {
+    stub_command flatpak 'printf "flatpak %s\n" "$*"'
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        flist
+        fupdates
+        frunning
+    '
+    [[ $output == *$'flatpak list --app\nflatpak remote-ls --updates\nflatpak ps'* ]]
 }
 
 @test "disk aliases report storage and forward paths with spaces" {

@@ -116,6 +116,11 @@ for Debian and Ubuntu. For example, `ainstall git` runs `sudo apt install git`.
 | `aclean` | `sudo apt clean` |
 | `ainfo` | `apt-cache show` |
 | `alist` | `apt list --installed` |
+| `aupgradable` | `apt list --upgradable` |
+| `flist` | `flatpak list --app` (applications only, use `flatpak list` to include runtimes) |
+| `fupdates` | `flatpak remote-ls --updates` |
+| `frunning` | `flatpak ps` |
+| `finfo REF` | `flatpak info REF` |
 
 ## Migrating from older aliases
 
