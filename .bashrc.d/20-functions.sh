@@ -1,13 +1,7 @@
-#!/usr/bin/env bash
-# -----------------------------------------------------------------------------
-# Helper functions for interactive Bash use (Linux only)
-#
-# Goals: Security (--), robust quoting, performance, clear error handling,
-# and a strict "no eval" policy.
-# -----------------------------------------------------------------------------
+# shellcheck shell=bash
 
-# --- Internal helpers --------------------------------------------------------
 _dotfiles_warn() { printf 'dotfiles: %s: %s\n' "$1" "$2" >&2; }
+
 _dotfiles_error() {
     _dotfiles_warn "$1" "$2"
     return 1
@@ -19,8 +13,29 @@ _dotfiles_require_command() {
     return 127
 }
 
-# cl  —  Change directory, list contents, and show file/dir count
-# Usage: cl [dir]
+_dotfiles_list_directory() {
+    local tool
+    for tool in eza exa; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            command "$tool" -lag --group-directories-first --time-style=long-iso
+            return
+        fi
+    done
+    command ls -Alh --group-directories-first \
+        --time-style="+%Y-%m-%d %H:%M" --color=auto
+}
+
+_dotfiles_print_directory_counts() {
+    # Count each direct entry once, including hidden files and symlinks.
+    local num_dirs num_files
+    num_dirs=$(command find . -mindepth 1 -maxdepth 1 -type d -printf '\0' |
+        command wc -c)
+    num_files=$(command find . -mindepth 1 -maxdepth 1 ! -type d -printf '\0' |
+        command wc -c)
+    printf '(%d dir(s), %d file(s))\n' "$num_dirs" "$num_files"
+}
+
+# With no argument, list the current directory again.
 cl() {
     if (($# > 1)); then
         printf 'Usage: cl [directory]\n' >&2
@@ -41,28 +56,10 @@ cl() {
         return 1
     fi
 
-    if command -v eza >/dev/null 2>&1; then
-        command eza -lag --group-directories-first --time-style=long-iso ||
-            _dotfiles_warn "cl" "listing failed"
-    elif command -v exa >/dev/null 2>&1; then
-        command exa -lag --group-directories-first --time-style=long-iso ||
-            _dotfiles_warn "cl" "listing failed"
-    else
-        command ls -Alh --group-directories-first \
-            --time-style="+%Y-%m-%d %H:%M" --color=auto ||
-            _dotfiles_warn "cl" "listing failed"
-    fi
-
-    local num_dirs num_files
-    num_dirs=$(command find . -mindepth 1 -maxdepth 1 -type d -printf '\0' |
-        command wc -c)
-    num_files=$(command find . -mindepth 1 -maxdepth 1 ! -type d -printf '\0' |
-        command wc -c)
-    printf '(%d dir(s), %d file(s))\n' "$num_dirs" "$num_files"
+    _dotfiles_list_directory || _dotfiles_warn cl "listing failed"
+    _dotfiles_print_directory_counts
 }
 
-# mkcd  —  Create directory (including parents) and cd into it
-# Usage: mkcd <directory>
 mkcd() {
     if (($# != 1)); then
         printf 'Usage: mkcd <directory>\n' >&2
@@ -75,53 +72,58 @@ mkcd() {
         return 1
     fi
 
-    command mkdir -p -- "$dir" ||
-        {
-            _dotfiles_error mkcd "mkdir failed for '$dir'"
-            return 1
-        }
+    if ! command mkdir -p -- "$dir"; then
+        _dotfiles_error mkcd "mkdir failed for '$dir'"
+        return 1
+    fi
 
-    builtin cd -P -- "$dir" ||
-        {
-            _dotfiles_error mkcd "cannot cd into '$dir'"
-            return 1
-        }
+    if ! builtin cd -P -- "$dir"; then
+        _dotfiles_error mkcd "cannot cd into '$dir'"
+        return 1
+    fi
 }
 
-# bak  —  Create backup: file -> file.bak, or file.bak.N on collision
-# Usage: bak <file>
+# A subshell keeps the cleanup traps and restrictive umask local to the backup.
 bak() (
     if (($# != 1)); then
         printf 'Usage: bak <file>\n' >&2
         return 2
     fi
-    local src=$1 base tmp dst error_file
-    [[ -f $src && ! -L $src ]] ||
-        {
-            _dotfiles_error bak "'$src' is not a regular non-symlink file"
-            return 1
-        }
-    [[ -r $src ]] || {
+
+    local src=$1
+    if [[ ! -f $src || -L $src ]]; then
+        _dotfiles_error bak "'$src' is not a regular non-symlink file"
+        return 1
+    fi
+    if [[ ! -r $src ]]; then
         _dotfiles_error bak "cannot read '$src'"
         return 1
-    }
-    base=$src.bak
+    fi
+
+    local base=$src.bak tmp error_file
     umask 077
     tmp=$(mktemp -- "${base}.tmp.XXXXXX") || return 1
-    error_file=$(mktemp -- "${base}.error.XXXXXX") ||
-        {
-            rm -f -- "$tmp"
-            return 1
-        }
+    if ! error_file=$(mktemp -- "${base}.error.XXXXXX"); then
+        rm -f -- "$tmp"
+        return 1
+    fi
     trap 'rm -f -- "$tmp" "$error_file"' EXIT INT TERM
-    command cp -a -- "$src" "$tmp" ||
-        {
-            _dotfiles_error bak "copy failed"
-            return 1
-        }
+
+    if ! command cp -a -- "$src" "$tmp"; then
+        _dotfiles_error bak "copy failed"
+        return 1
+    fi
+
+    # A hard link publishes the copy atomically and never replaces an existing path.
+    local dst
     local -i index=0
     while :; do
-        ((index == 0)) && dst=$base || dst=$base.$index
+        if ((index == 0)); then
+            dst=$base
+        else
+            dst=$base.$index
+        fi
+
         if command ln -T -- "$tmp" "$dst" 2>|"$error_file"; then
             command rm -f -- "$tmp" "$error_file"
             trap - EXIT INT TERM
@@ -137,8 +139,6 @@ bak() (
     done
 )
 
-# ch  —  Search command history (literal match, robust against options)
-# Usage: ch <pattern>
 ch() {
     if (($# != 1)); then
         printf 'Usage: ch <pattern>\n' >&2

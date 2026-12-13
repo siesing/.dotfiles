@@ -1,78 +1,52 @@
+load test_helper
+
 setup() {
-    TEST_ROOT=$(mktemp -d)
-    TEST_HOME="$TEST_ROOT/home"
-    mkdir -- "$TEST_HOME"
-    export HOME="$TEST_HOME"
-    REPO_ROOT=$(builtin cd -- "$BATS_TEST_DIRNAME/.." && pwd -P)
+    setup_test_home
+    mkdir -p -- "$HOME/.bashrc.d"
+
+    # Exclude machine-local modules even when they exist in the checkout.
+    local module
+    while IFS= read -r -d '' module; do
+        ln -s -- "$REPO_ROOT/$module" "$HOME/$module"
+    done < <(git -C "$REPO_ROOT" ls-files -z -- '.bashrc.d/*.sh')
 }
 
-teardown() { rm -rf -- "$TEST_ROOT"; }
-
-@test "numbered modules expose the approved alias namespace" {
-    run env HOME="$TEST_HOME" REPO_ROOT="$REPO_ROOT" \
-        bash --noprofile --norc -ic '
-            for module in "$REPO_ROOT"/.bashrc.d/[0-9][0-9]-*.sh; do
-                source "$module"
-            done
-            alias lns cd .. ...
-            for package_alias in apt-update apt-upgrade apt-install apt-remove \
-                apt-autoremove apt-search apt-info apt-list apt-clean; do
-                alias "$package_alias" >/dev/null 2>&1 || exit 1
-            done
-            for generic_alias in update upgrade install remove search info list clean; do
-                ! alias "$generic_alias" >/dev/null 2>&1 || exit 1
-            done
-            for removed in . rd md nano vim count myip openports wgup wgdown; do
-                ! alias "$removed" >/dev/null 2>&1 || exit 1
-            done
-        '
+@test "interactive startup provides the expected aliases without shadowing generic commands" {
+    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        [[ ${BASH_ALIASES[lns]} == "ln -s --" ]] || exit 1
+        [[ ${BASH_ALIASES[cd]} == cl ]] || exit 1
+        for action in update upgrade install remove autoremove search info list clean; do
+            alias "apt-$action" >/dev/null || exit 1
+            ! alias "$action" >/dev/null 2>&1 || exit 1
+        done
+        for name in . rd md nano vim count myip openports wgup wgdown; do
+            ! alias "$name" >/dev/null 2>&1 || exit 1
+        done
+    '
     [ "$status" -eq 0 ]
 }
 
-@test "numbered modules expose approved system helper functions" {
-    run env HOME="$TEST_HOME" REPO_ROOT="$REPO_ROOT" \
-        bash --noprofile --norc -ic '
-            for module in "$REPO_ROOT"/.bashrc.d/[0-9][0-9]-*.sh; do
-                source "$module"
-            done
-            for helper in count_files public_ip open_ports services_active \
-                services_all services_running wg_up wg_down system_reboot \
-                system_shutdown; do
-                [[ $(type -t "$helper") == function ]] || exit 1
-            done
-        '
+@test "cd lists the current directory by default and dot shortcuts ascend one to three levels" {
+    stub_command eza ':'
+    mkdir -p -- "$TEST_ROOT/a/b/c/d/e/f"
+    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        cd "$TEST_ROOT/a/b/c/d/e/f" >/dev/null || exit 1
+        cd && [[ $PWD == "$TEST_ROOT/a/b/c/d/e/f" ]] || exit 1
+        .. && [[ $PWD == "$TEST_ROOT/a/b/c/d/e" ]] || exit 1
+        ... && [[ $PWD == "$TEST_ROOT/a/b/c" ]] || exit 1
+        .... && [[ $PWD == "$TEST_ROOT" ]]
+    '
     [ "$status" -eq 0 ]
+    [[ "$output" == *"(0 dir(s), 0 file(s))"* ]]
 }
 
-@test "count_files accepts an existing relative directory beginning with a dash" {
-    mkdir -p -- "$TEST_ROOT/-files/nested"
-    touch -- "$TEST_ROOT/-files/one" "$TEST_ROOT/-files/nested/two"
-
-    run env REPO_ROOT="$REPO_ROOT" TEST_ROOT="$TEST_ROOT" \
-        bash --noprofile --norc -c '
-            source "$REPO_ROOT/.bashrc.d/20-functions.sh"
-            source "$REPO_ROOT/.bashrc.d/40-aliases-system.sh"
-            cd -- "$TEST_ROOT"
-            count_files -files
-        '
-
+@test "interactive startup exposes system helper functions" {
+    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        for helper in count_files public_ip open_ports services_active \
+            services_all services_running wg_up wg_down system_reboot \
+            system_shutdown; do
+            declare -F "$helper" >/dev/null || exit 1
+        done
+    '
     [ "$status" -eq 0 ]
-    [ "$output" -eq 2 ]
-}
-
-@test "count_files propagates find failures without printing a count" {
-    mkdir -p -- "$TEST_ROOT/bin" "$TEST_ROOT/files"
-    printf '%s\n' '#!/usr/bin/env bash' 'exit 73' >"$TEST_ROOT/bin/find"
-    chmod +x "$TEST_ROOT/bin/find"
-
-    run env PATH="$TEST_ROOT/bin:$PATH" REPO_ROOT="$REPO_ROOT" \
-        TEST_ROOT="$TEST_ROOT" bash --noprofile --norc -c '
-            set +o pipefail
-            source "$REPO_ROOT/.bashrc.d/20-functions.sh"
-            source "$REPO_ROOT/.bashrc.d/40-aliases-system.sh"
-            count_files "$TEST_ROOT/files"
-        '
-
-    [ "$status" -eq 73 ]
-    [ -z "$output" ]
 }

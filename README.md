@@ -48,9 +48,19 @@ helpers, APT aliases, Flatpak aliases and tool installers.
 
 ## Alias and function highlights
 
-Try `mkcd`, `cl`, `bak`, `ch`, `count_files`, `public_ip`,
-`open_ports`, `wg_up`, and `wg_down`. Debian commands use explicit
-names such as `apt-update`, `apt-install`, and `apt-autoremove`.
+- `cd` runs `cl`, which follows physical paths, lists the directory and
+  counts its immediate entries. Bare `cd` lists the current directory.
+  Use `builtin cd` to go home or `builtin cd DIR` to skip the listing.
+- `mkcd DIR` creates and enters a directory. `count_files DIR` counts
+  regular files recursively, including hidden files.
+- `bak FILE` creates a numbered backup on collision. `ch TEXT` searches
+  history for literal text.
+- `public_ip` queries ipinfo.io, `open_ports` runs `ss`, and `wg_up` and
+  `wg_down` use sudo to manage WireGuard (default interface `wg0`).
+- Run `install_codex`, `install_opencode` or `install_pi` to install the
+  corresponding tool globally with npm. Pi uses `--ignore-scripts`.
+- Debian and Ubuntu package shortcuts include `apt-update`, `apt-install`
+  and `apt-autoremove`.
 
 ## Migrating from older aliases
 
