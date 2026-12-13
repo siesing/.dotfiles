@@ -24,7 +24,7 @@ load test_helper
         "Back up and inspect conflicts" \
         "~/.gitconfig.local" \
         "scripts/check" \
-        "apt-install" \
+        "ainstall" \
         "mkcd" \
         "stow --delete ."; do
         run grep -Fq -- "$required_text" "$REPO_ROOT/README.md"

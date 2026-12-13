@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Target Debian/Ubuntu; keep Arch, openSUSE, and Fedora examples commented.
+- Keep distribution-specific aliases limited to Debian and Ubuntu.
 - Preserve and intentionally integrate the four pre-existing working-tree changes.
 - Do not add CI or automatic dependency installation.
 - Tests use temporary `HOME`, no network, no `sudo`, and no real dotfile writes.
@@ -27,7 +27,7 @@
 - `.bashrc.d/20-functions.sh`: general helpers.
 - `.bashrc.d/30-aliases-core.sh`: transparent aliases.
 - `.bashrc.d/40-aliases-system.sh`: systemd, networking, WireGuard, reboot/shutdown.
-- `.bashrc.d/50-distro-aliases.sh`: package aliases.
+- `.bashrc.d/50-apt-aliases.sh`: package aliases.
 - `.bashrc.d/60-flatpak-aliases.sh`: Flatpak aliases.
 - `.bashrc.d/70-tools.sh`: Codex, OpenCode, and Pi installers.
 - `.bashrc.d/90-local.sh.example`: local override documentation.
@@ -369,7 +369,7 @@ Expected: FAIL because the current loader sources arbitrary regular files.
 
     git mv .bashrc.d/general_functions.sh .bashrc.d/20-functions.sh
     git mv .bashrc.d/general_aliases.sh .bashrc.d/30-aliases-core.sh
-    git mv .bashrc.d/distro_aliases.sh .bashrc.d/50-distro-aliases.sh
+    git mv .bashrc.d/distro_aliases.sh .bashrc.d/50-apt-aliases.sh
     git mv .bashrc.d/flatpak_aliases.sh .bashrc.d/60-flatpak-aliases.sh
 
 Update `FUNCTIONS_FILE` in `tests/functions.bats` to `20-functions.sh`.
@@ -537,13 +537,13 @@ Expected: all exit 0.
 
 ### Task 7: Namespace package aliases
 
-**Files:** Modify `tests/aliases.bats`, `50-distro-aliases.sh`, and `60-flatpak-aliases.sh`.
+**Files:** Modify `tests/aliases.bats`, `50-apt-aliases.sh`, and `60-flatpak-aliases.sh`.
 
-**Interfaces:** Produces active `apt-*` aliases and commented prefixed alternatives.
+**Interfaces:** Uses the `a` prefix for APT and `f` for Flatpak.
 
 - [ ] **Step 1: Add failing assertions**
 
-Assert these exist: `apt-update`, `apt-upgrade`, `apt-install`, `apt-remove`, `apt-autoremove`, `apt-search`, `apt-info`, `apt-list`, `apt-clean`. Assert generic `update upgrade install remove search info list clean` are not aliases.
+Assert these exist: `aupdate`, `aupgrade`, `ainstall`, `aremove`, `aautoremove`, `asearch`, `ainfo`, `alist`, `aclean`. Assert generic `update upgrade install remove search info list clean` are not aliases.
 
 Run: `bats tests/aliases.bats`
 
@@ -551,28 +551,29 @@ Expected: FAIL on current generic aliases.
 
 - [ ] **Step 2: Replace the active block**
 
-    alias apt-update='sudo apt update'
-    alias apt-upgrade='sudo apt upgrade'
-    alias apt-install='sudo apt install'
-    alias apt-remove='sudo apt remove'
-    alias apt-autoremove='sudo apt autoremove'
-    alias apt-search='apt-cache search'
-    alias apt-clean='sudo apt clean'
-    alias apt-info='apt-cache show'
-    alias apt-list='apt list --installed'
+    alias aupdate='sudo apt update'
+    alias aupgrade='sudo apt upgrade'
+    alias ainstall='sudo apt install'
+    alias aremove='sudo apt remove'
+    alias aautoremove='sudo apt autoremove'
+    alias asearch='apt-cache search'
+    alias aclean='sudo apt clean'
+    alias ainfo='apt-cache show'
+    alias alist='apt list --installed'
 
-Prefix every commented alias with `pacman-`, `zypper-`, or `dnf-`. Keep all non-Debian lines commented. Use explicit `yay-` and `reflector-` prefixes. Normalize Flatpak quoting to single quotes without renaming its six `f*` aliases.
+Keep only Debian and Ubuntu package aliases in the APT module. Normalize Flatpak quoting to single quotes without renaming its six `f*` aliases.
 
 - [ ] **Step 3: Verify and commit**
 
 Run:
 
     bats tests/aliases.bats
-    bash -n .bashrc.d/{50-distro-aliases,60-flatpak-aliases}.sh
+    bash -n .bashrc.d/50-apt-aliases.sh
+    bash -n .bashrc.d/60-flatpak-aliases.sh
 
 Expected: pass; `grep -n '^[^#].*dnf\|^[^#].*zypper\|^[^#].*pacman'` returns no definitions.
 
-    git add tests/aliases.bats .bashrc.d/50-distro-aliases.sh \
+    git add tests/aliases.bats .bashrc.d/50-apt-aliases.sh \
         .bashrc.d/60-flatpak-aliases.sh
     git commit -m "refactor(aliases): namespace package commands"
 
@@ -786,7 +787,7 @@ Expected: both exit 0.
 
 - [ ] **Step 1: Add failing documentation assertions**
 
-Assert README contains `stow --simulate --verbose .`, `~/.gitconfig.local`, `scripts/check`, `apt-install`, `mkcd`, and `stow --delete .`. Assert it does not instruct users to remove existing config files.
+Assert README contains `stow --simulate --verbose .`, `~/.gitconfig.local`, `scripts/check`, `ainstall`, `mkcd`, and `stow --delete .`. Assert it does not instruct users to remove existing config files.
 
 Run: `bats tests/repository.bats`
 
@@ -805,7 +806,7 @@ Expected: FAIL against current README.
 
     The repository contains a modular `.bashrc`, tested helper functions,
     Debian/Ubuntu and Flatpak aliases, Fastfetch configuration, and a public
-    Git configuration. Other distro examples remain commented.
+    Git configuration.
 
     ## Requirements
 
@@ -840,14 +841,14 @@ Expected: FAIL against current README.
 
     Try `mkcd`, `cl`, `bak`, `ch`, `count_files`, `public_ip`,
     `open_ports`, `wg_up`, and `wg_down`. Debian commands use explicit
-    names such as `apt-update`, `apt-install`, and `apt-autoremove`.
+    names such as `aupdate`, `ainstall`, and `aautoremove`.
 
     ## Migrating from older aliases
 
     - Use `mkcd` instead of `md` and `lns` instead of `sl`.
     - Use `count_files`, `public_ip`, and `open_ports` instead of their old aliases.
     - Use `wg_up` and `wg_down` instead of `wgup` and `wgdown`.
-    - Use `apt-*` names instead of generic package aliases.
+    - Use the `a` prefix for APT shortcuts, such as `ainstall`.
     - The dangerous `rd` and root editor aliases are gone.
     - `..` now goes up one directory and `...` goes up two.
 

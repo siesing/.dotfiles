@@ -16,12 +16,27 @@ setup() {
         [[ ${BASH_ALIASES[lns]} == "ln -s --" ]] || exit 1
         [[ ${BASH_ALIASES[cd]} == cl ]] || exit 1
         for action in update upgrade install remove autoremove search info list clean; do
-            alias "apt-$action" >/dev/null || exit 1
+            alias "a$action" >/dev/null || exit 1
+            ! alias "apt-$action" >/dev/null 2>&1 || exit 1
             ! alias "$action" >/dev/null 2>&1 || exit 1
         done
         for name in . rd md nano vim count myip openports wgup wgdown; do
             ! alias "$name" >/dev/null 2>&1 || exit 1
         done
+    '
+    [ "$status" -eq 0 ]
+}
+
+@test "Debian and Ubuntu shortcuts map to the expected APT commands" {
+    run bash --noprofile --norc -c '
+        source "$HOME/.bashrc.d/50-apt-aliases.sh" || exit 1
+        [[ ${#BASH_ALIASES[@]} == 9 ]] || exit 1
+        for action in update upgrade install remove autoremove clean; do
+            [[ ${BASH_ALIASES[a$action]} == "sudo apt $action" ]] || exit 1
+        done
+        [[ ${BASH_ALIASES[asearch]} == "apt-cache search" ]] || exit 1
+        [[ ${BASH_ALIASES[ainfo]} == "apt-cache show" ]] || exit 1
+        [[ ${BASH_ALIASES[alist]} == "apt list --installed" ]]
     '
     [ "$status" -eq 0 ]
 }

@@ -8,7 +8,7 @@ load test_helper
     [ "$status" -eq 0 ]
 
     for path in .bashrc .gitconfig .bashrc.d/10-environment.sh \
-        .bashrc.d/50-distro-aliases.sh .config/fastfetch/config.jsonc; do
+        .bashrc.d/50-apt-aliases.sh .config/fastfetch/config.jsonc; do
         [ -L "$TEST_HOME/$path" ]
         [ "$TEST_HOME/$path" -ef "$REPO_ROOT/$path" ]
     done
