@@ -12,7 +12,6 @@ The implementation will use a safety-first sequence: establish tests, change one
 
 - Keep the repository as one Stow package installed with `stow .`.
 - Target Debian/Ubuntu as the active environment.
-- Retain Arch, openSUSE, and Fedora package-manager examples as commented blocks.
 - Allow controlled breaking alias changes instead of compatibility wrappers.
 - Treat the current working-tree changes as the desired baseline.
 - Add a local verification script and tests, but no CI workflow.
@@ -36,7 +35,7 @@ It does not add support for another shell, automatic distribution detection, CI,
 ├── 20-functions.sh
 ├── 30-aliases-core.sh
 ├── 40-aliases-system.sh
-├── 50-distro-aliases.sh
+├── 50-apt-aliases.sh
 ├── 60-flatpak-aliases.sh
 ├── 70-tools.sh
 └── 90-local.sh.example
@@ -90,7 +89,7 @@ The loader must not source backup files, examples, editor artifacts, or arbitrar
 - `20-functions.sh`: public helper functions and `_dotfiles_`-prefixed private helpers.
 - `30-aliases-core.sh`: simple, safe shell, navigation, and file aliases.
 - `40-aliases-system.sh`: systemd, networking, and WireGuard helpers.
-- `50-distro-aliases.sh`: active Debian/Ubuntu aliases and commented examples for the other distributions.
+- `50-apt-aliases.sh`: Debian and Ubuntu APT aliases with the `a` prefix.
 - `60-flatpak-aliases.sh`: Flatpak-specific aliases.
 - `70-tools.sh`: guarded helpers for installing or updating Codex, OpenCode, and Pi.
 - `90-local.sh`: optional untracked machine-specific overrides, always loaded last.
@@ -170,21 +169,21 @@ The following migration is intentional:
 | service aliases | replace with the three service functions |
 | `wgup`, `wgdown` | replace with `wg_up`, `wg_down` |
 
-Debian/Ubuntu aliases use an explicit namespace:
+Debian and Ubuntu APT aliases use the `a` prefix.
 
 ```text
-apt-update
-apt-upgrade
-apt-install
-apt-remove
-apt-autoremove
-apt-search
-apt-info
-apt-list
-apt-clean
+aupdate
+aupgrade
+ainstall
+aremove
+aautoremove
+asearch
+ainfo
+alist
+aclean
 ```
 
-The active aliases must not shadow general commands such as `install`, `info`, `list`, `search`, or `remove`. Commented Arch, openSUSE, and Fedora examples follow the same package-manager prefix convention.
+The active aliases must not shadow general commands such as `install`, `info`, `list`, `search`, or `remove`.
 
 ## Tool helpers and NVM
 
@@ -272,7 +271,7 @@ Tests use temporary directories and a temporary `HOME`. They do not access the n
 - `ch`: match, no match, and pipeline failure in an interactive Bash fixture.
 - loader: only `*.sh`, lexical numeric order, optional local override last, and no generic loop-variable leak.
 - aliases: required new names exist; removed or colliding names do not.
-- distro configuration: Debian/Ubuntu aliases are active; other distro definitions remain commented.
+- APT configuration: only Debian and Ubuntu APT shortcuts are defined.
 - module safety: sourcing a module does not change options, traps, `IFS`, or `umask`.
 
 ## Implementation sequence

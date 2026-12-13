@@ -1,5 +1,4 @@
 # shellcheck shell=bash
-# Optional command-line tool integrations belong in this module.
 
 install_codex() {
     _dotfiles_require_command npm install_codex || return
