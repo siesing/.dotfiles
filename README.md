@@ -14,12 +14,16 @@ Git configuration.
 ## Requirements
 
 - Use Bash on Debian or Ubuntu. The helpers rely on GNU coreutils,
-  findutils and grep for options such as `ln -T` and `find -printf`.
+  findutils, awk, GNU sed and grep for options such as `ln -T` and `find -printf`.
 - Installation and maintenance use Git and GNU Stow.
 - Verification uses Bats 1.5 or later, ShellCheck, shfmt with Bats support,
   and Fastfetch.
 - Optional commands use rsync, curl, iproute2, systemd, sudo, wireguard-tools,
-  Flatpak, NVM, eza or exa.
+  Flatpak, lsblk (util-linux), NVM, eza or exa.
+- File searches use GNU find and either ripgrep or GNU grep. Archive
+  extraction uses GNU tar and the corresponding compression tools (gzip,
+  bzip2, xz or zstd). Install `libarchive-tools` for `bsdtar` to read ZIP,
+  7z and supported RAR archives.
 
 ## Safe installation
 
@@ -52,15 +56,35 @@ your configuration. It checks startup syntax and refuses to restart while
 jobs remain. Shell-local variables, functions and aliases will be lost
 unless your startup files define them again.
 
+## Files, disk and system commands
+
+| Example | Result |
+| --- | --- |
+| `up 3` | Ascend three levels and list the destination with `cl`. Defaults to one level. |
+| `fdir cache ~` | Find directory names containing text, ignoring case. |
+| `empty_dirs ~/Downloads` | List empty directories recursively. |
+| `broken_links ~/.config` | List broken symbolic links without removing them. |
+| `extract backup.tar.gz` | Unpack beside the archive into a new `backup.tar.gz.extracted` directory. Existing destinations are refused. Failed extractions may leave partial files. |
+| `ff config ~/projects` | Find filenames containing literal text, ignoring case. |
+| `search_text TODO src` | Print literal matches with paths and line numbers. Includes hidden and ignored files, skips .git directories. |
+| `recent_files 15 src` | List files modified in the last 15 minutes. Defaults to 60 minutes in the current directory. |
+| `disk_free` | Show filesystem usage excluding tmpfs and devtmpfs. |
+| `dir_size ~/.cache ~/Downloads` | Show total space used by each path. |
+| `disks` | Show disks, partitions, filesystem types and mount points. |
+| `disk_usage ~` | Show space used by immediate entries, including hidden ones, largest first. |
+| `largest_files ~/Downloads 5` | Find the largest regular files recursively by logical size. Defaults to 10. |
+
 ## Alias and function highlights
 
 - `cd` runs `cl`, which follows physical paths, lists the directory and
   counts its immediate entries. Bare `cd` lists the current directory.
-  Use `builtin cd` to go home or `builtin cd DIR` to skip the listing.
+  Use `home` to go home or `builtin cd DIR` to skip the listing.
 - `mkcd DIR` creates and enters a directory. `count_files DIR` counts
   regular files recursively, including hidden files.
-- `bak FILE` creates a numbered backup on collision. `ch TEXT` searches
-  history for literal text.
+- `bak FILE` rejects symbolic links by default. With `bak --follow ~/.bashrc`,
+  the backup contains the target file's contents and is saved beside the
+  link as `~/.bashrc.bak`. Existing copies are preserved with numbered suffixes.
+- `ch TEXT` searches history for literal text.
 - `public_ip` queries ipinfo.io, `open_ports` runs `ss`, and `wg_up` and
   `wg_down` use sudo to manage WireGuard (default interface `wg0`).
 

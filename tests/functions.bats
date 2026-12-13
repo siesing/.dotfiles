@@ -20,7 +20,7 @@ setup() {
     mkdir "$TEST_ROOT/place"
     builtin cd "$TEST_ROOT/place"
     touch file
-    ln -s "$(type -P find)" "$(type -P wc)" "$TEST_ROOT/bin/"
+    ln -s "$(type -P find)" "$(type -P awk)" "$TEST_ROOT/bin/"
 
     # Only the fixture commands should participate in listing selection.
     for tool in ls exa eza; do
@@ -173,4 +173,63 @@ setup() {
 
 @test "sourcing helpers preserves options IFS and umask" {
     assert_source_preserves_state "$FUNCTIONS_FILE"
+}
+
+@test "up follows physical parents and lists the destination only once" {
+    mkdir -p "$TEST_HOME/one/two/three"
+    ln -s one/two/three "$TEST_HOME/link"
+    builtin cd "$TEST_HOME/link"
+    stub_command eza 'exit 0'
+
+    up 2 >"$TEST_ROOT/list"
+    [ "$PWD" = "$TEST_HOME/one" ]
+    [ "$(cat "$TEST_ROOT/list")" = "(1 dir(s), 0 file(s))" ]
+    up >/dev/null
+    [ "$PWD" = "$TEST_HOME" ]
+}
+
+@test "up rejects invalid level counts" {
+    run -2 up 0
+    run -2 up -1
+    run -2 up 1.5
+    run -2 up 1 2
+}
+
+@test "cl counts links and hidden entries with one scan and suppresses partial counts" {
+    stub_command eza ':'
+    export REAL_FIND="$(type -P find)"
+    stub_command find 'echo scan >>"$TEST_ROOT/scans"; exec "$REAL_FIND" "$@"'
+    mkdir "$HOME/.dir"
+    ln -s .dir "$HOME/link"
+    touch "$HOME/"$'two\nlines'
+    run -0 cl "$HOME"
+    [ "$output" = "(1 dir(s), 2 file(s))" ]
+    [ "$(cat "$TEST_ROOT/scans")" = scan ]
+    stub_command find 'echo d; exit 42'
+    run -42 cl "$HOME"
+    [ -z "$output" ]
+}
+
+@test "bak --follow creates numbered regular copies beside a Stow link" {
+    mkdir "$HOME/repo"
+    echo original >"$HOME/repo/config file"
+    ln -s "repo/config file" "$HOME/.bashrc"
+    run -0 bak --follow "$HOME/.bashrc"
+    echo changed >"$HOME/repo/config file"
+    run -0 bak --follow "$HOME/.bashrc"
+    [ -L "$HOME/.bashrc" ]
+    [ ! -L "$HOME/.bashrc.bak" ]
+    [ "$(cat "$HOME/.bashrc.bak")" = original ]
+    [ "$(cat "$HOME/.bashrc.bak.1")" = changed ]
+    [ ! -e "$HOME/repo/config file.bak" ]
+}
+
+@test "bak --follow rejects dangling links and directory targets" {
+    ln -s missing "$HOME/broken"
+    ln -s . "$HOME/directory"
+    run -1 bak --follow "$HOME/broken"
+    run -1 bak --follow "$HOME/directory"
+    run -2 bak --follow
+    [ ! -e "$HOME/broken.bak" ]
+    [ ! -e "$HOME/directory.bak" ]
 }

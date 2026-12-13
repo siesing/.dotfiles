@@ -66,3 +66,29 @@ setup() {
     '
     [ "$status" -eq 0 ]
 }
+
+@test "disk aliases report storage and forward paths with spaces" {
+    for tool in df lsblk du; do
+        stub_command "$tool" 'printf "%s" "${0##*/}"; printf " <%s>" "$@"; echo'
+    done
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        disk_free
+        disks
+        dir_size "-my files"
+    '
+    [[ $output == *'df <-hT> <-x> <tmpfs> <-x> <devtmpfs>'* ]]
+    [[ $output == *'lsblk <-o> <NAME,SIZE,FSTYPE,TYPE,MOUNTPOINTS,MODEL>'* ]]
+    [[ $output == *'du <-sh> <--> <-my files>'* ]]
+}
+
+@test "home changes directory silently and now prints two lines from one date call" {
+    stub_command date 'echo "$1" >>"$TEST_ROOT/date-args"; /bin/date -u -d @0 "$@"'
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        home
+        [[ $PWD == "$HOME" ]] || exit 1
+        now
+    '
+    [[ $output == *$'1970-01-01\n00:00:00'* ]]
+    [[ $output != *"dir(s)"* ]]
+    [ "$(cat "$TEST_ROOT/date-args")" = "+%F%n%T" ]
+}
