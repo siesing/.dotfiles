@@ -19,7 +19,7 @@ Git configuration.
 - Verification uses Bats 1.5 or later, ShellCheck, shfmt with Bats support,
   and Fastfetch.
 - Optional commands use rsync, curl, iproute2, systemd, sudo, wireguard-tools,
-  Flatpak, NVM, npm, eza or exa.
+  Flatpak, NVM, eza or exa.
 
 ## Safe installation
 
@@ -44,7 +44,7 @@ dotfiles a high-five:
 Interactive Bash reads `~/.alias` if available, then sources readable
 `~/.bashrc.d/*.sh` files in lexical order. The two-digit prefixes put
 environment setup first, followed by functions, core aliases, system
-helpers, APT aliases, Flatpak aliases and tool installers.
+helpers, APT aliases and Flatpak aliases.
 
 ## Alias and function highlights
 
@@ -57,8 +57,6 @@ helpers, APT aliases, Flatpak aliases and tool installers.
   history for literal text.
 - `public_ip` queries ipinfo.io, `open_ports` runs `ss`, and `wg_up` and
   `wg_down` use sudo to manage WireGuard (default interface `wg0`).
-- Run `install_codex`, `install_opencode` or `install_pi` to install the
-  corresponding tool globally with npm. Pi uses `--ignore-scripts`.
 
 ## Package shortcuts
 
