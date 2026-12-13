@@ -51,6 +51,37 @@ environment setup first, followed by helpers, aliases and integrations.
 After pulling new modules, preview and rerun Stow as shown above, then
 open a new Bash session. Stow links each module individually.
 
+| Module | Purpose |
+| --- | --- |
+| `10-environment.sh` | Environment variables |
+| `20-functions.sh` | Shared helpers, navigation, backups and history |
+| `25-files.sh` | Extraction and file searches |
+| `30-aliases-core.sh` | Everyday shortcuts |
+| `35-disk.sh` | Disk usage and file sizes |
+| `40-aliases-system.sh` | File counts, services, logs and power controls |
+| `45-network.sh` | Addresses, ports and WireGuard |
+| `50-apt-aliases.sh`, `60-flatpak-aliases.sh` | Package shortcuts |
+| `65-git.sh` | Git reporting for dot_status |
+| `75-development.sh`, `80-integrations.sh` | NVM, shell completion and Bash reload |
+| `85-dotfiles.sh` | Diagnosis, checks, status and help |
+| `90-local.sh` | Optional local overrides |
+
+## Managing your installation
+
+Run these commands from any directory. They use the checkout that supplied
+the loaded module, including when Stow linked it from a Git worktree.
+
+- `dot` enters the checkout and lists it with `cl`. Use `command dot` for Graphviz.
+- `dot_help` lists [bundled commands](docs/commands.txt). Try
+  `dot_help network`, `dot_help disk` or `dot_help port_info`.
+- `dot_doctor` checks tool availability and installed Stow links. Missing
+  required tools or incorrect links cause a nonzero exit. Optional tools
+  are advisory.
+- `dot_status` shows Git changes and the last fetched upstream status,
+  then previews Stow changes against your home directory. It does not
+  fetch or apply changes.
+- `dot_check` runs the full `scripts/check` suite.
+
 Use `bash_reload` to replace the current interactive shell after editing
 your configuration. It checks startup syntax and refuses to restart while
 jobs remain. Shell-local variables, functions and aliases will be lost

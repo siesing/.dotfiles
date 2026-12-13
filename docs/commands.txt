@@ -1,0 +1,100 @@
+[navigation]
+cl [DIR]                   List and count entries, optionally changing directory first
+cd [DIR]                   Same as cl. With no arguments, list the current directory
+home                       Go to your home directory without listing it
+..                         Go up one level
+...                        Go up two levels
+....                       Go up three levels
+mkcd DIR                   Create and enter a directory
+up [LEVELS]                Go up one or more levels and list the destination
+
+[files]
+ls                         List entries with automatic color
+la                         Include hidden entries
+ll                         Show a long listing
+lla                        Show a long listing including hidden entries
+lt                         Sort by size with directories first
+lns TARGET LINK            Create a symbolic link
+cpv SOURCE DEST            Copy with rsync progress
+exe FILE                   Make a file executable
+bak [--follow] FILE        Back up a file. With --follow, copy the target beside the link
+tarc ARCHIVE               List a tar archive
+extract ARCHIVE            Unpack into a new ARCHIVE.extracted directory
+count_files [DIR]          Count regular files recursively
+ff TEXT [DIR]              Find filenames containing text, ignoring case
+fdir TEXT [DIR]            Find directory names containing text, ignoring case
+empty_dirs [DIR]           Find empty directories recursively
+broken_links [DIR]         Find broken symbolic links recursively
+search_text TEXT [DIR]     Find literal text and print matching lines with line numbers
+recent_files [MIN [DIR]]   Find files modified in the last 60 minutes by default
+grep PATTERN [FILE]        Highlight matching text
+
+[disk]
+disk_free                  Show filesystem types, used space and free space
+dir_size [PATH...]         Summarize space used by each path
+disks                      List storage devices, partitions and mount points
+disk_usage [DIR]           Show disk usage of immediate entries, largest first
+largest_files [DIR [N]]    List the N largest files recursively (default 10)
+
+[network]
+http_status URL            Show HTTP status, redirects, final URL and response time
+network_info               Show addresses, routes, DNS, WireGuard and public IP via ipinfo.io
+local_ips                  List addresses on active interfaces
+public_ip                  Look up your public IP using ipinfo.io
+open_ports                 Show local listening sockets
+port_info PORT             Show listeners on a local port, e.g. port_info 5173
+wg_up [INTERFACE]          Start WireGuard (default wg0)
+wg_down [INTERFACE]        Stop WireGuard (default wg0)
+wg_status [INTERFACE]      Inspect WireGuard (default wg0)
+wget URL                   Resume a download
+
+[system]
+boot_time                  Show boot time and the ten slowest units to activate
+boot_errors                Show errors from this boot
+services_active            List active services
+services_all               List loaded services including inactive units
+services_installed         List installed service files and their enablement states
+services_running           List running services
+services_failed            List failed services
+logs SERVICE [LINES]       Show recent journal entries, e.g. logs nginx 50
+system_reboot              Reboot immediately with sudo
+system_shutdown            Power off immediately with sudo
+
+[apt]
+aupdate                    Refresh package indexes
+aupgradable                List available upgrades
+aupgrade                   Upgrade installed packages
+ainstall PACKAGE           Install a package
+aremove PACKAGE            Remove a package
+aautoremove                Remove unused dependencies
+asearch TEXT               Search package descriptions
+aclean                     Clear downloaded packages
+ainfo PACKAGE              Show package information
+alist                      List installed packages
+
+[flatpak]
+flist                      List installed Flatpak applications only
+fupdates                   List available Flatpak updates
+frunning                   List running Flatpak applications
+finstall REF               Install an application or runtime
+fremove REF                Uninstall an application or runtime
+fsearch TEXT               Search Flatpak remotes
+fupdate                    Update applications and runtimes
+fremotes                   List configured remotes
+finfo REF                  Show details of an installed application or runtime
+
+[shell]
+bash_reload                Check startup syntax and restart interactive Bash if no jobs remain
+h                          Show command history
+ch TEXT                    Search history for literal text
+now                        Show date and time
+c                          Clear the terminal
+x                          Exit the shell
+bye                        Exit the shell
+
+[dotfiles]
+dot                        Enter and list the checkout that supplied these helpers
+dot_doctor                 Check installed links and dependencies
+dot_check                  Run repository checks and tests
+dot_status                 Show Git status and simulate Stow against HOME
+dot_help [TOPIC]           List commands or filter by category or name, e.g. dot_help disk

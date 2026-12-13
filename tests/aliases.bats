@@ -69,6 +69,30 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
+@test "dot_help covers every bundled alias and public function" {
+    run -0 env -i HOME="$HOME" PATH="$PATH" bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        help_text=$(dot_help) || exit 1
+        for name in "${!BASH_ALIASES[@]}" $(compgen -A function); do
+            [[ $name == _* ]] && continue
+            cut -d " " -f1 <<<"$help_text" | grep -Fxq -- "$name" || {
+                echo "Missing help for $name"
+                exit 1
+            }
+        done
+    '
+}
+
+@test "dot_help filters by category or command and diagnoses unknown topics" {
+    source "$FUNCTIONS_FILE"
+    source "$REPO_ROOT/.bashrc.d/85-dotfiles.sh"
+    run -0 dot_help network
+    [[ $output == *local_ips* && $output == *port_info* && $output != *ainstall* ]]
+    run -0 dot_help logs
+    [[ $output == 'logs SERVICE'* && $output != *services_failed* ]]
+    run -1 dot_help missing
+    run -2 dot_help one two
+}
+
 @test "Flatpak shortcuts distinguish installed apps, available updates and running apps" {
     stub_command flatpak 'printf "flatpak %s\n" "$*"'
     run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
