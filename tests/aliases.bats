@@ -7,8 +7,9 @@ setup() {
     # Exclude machine-local modules even when they exist in the checkout.
     local module
     while IFS= read -r -d '' module; do
+        [[ -e $REPO_ROOT/$module ]] || continue
         ln -s -- "$REPO_ROOT/$module" "$HOME/$module"
-    done < <(git -C "$REPO_ROOT" ls-files -z -- '.bashrc.d/*.sh')
+    done < <(git -C "$REPO_ROOT" ls-files -z --cached --others --exclude-standard -- '.bashrc.d/*.sh')
 }
 
 @test "interactive startup provides the expected aliases without shadowing generic commands" {
