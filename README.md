@@ -43,8 +43,14 @@ dotfiles a high-five:
 
 Interactive Bash reads `~/.alias` if available, then sources readable
 `~/.bashrc.d/*.sh` files in lexical order. The two-digit prefixes put
-environment setup first, followed by functions, core aliases, system
-helpers, APT aliases and Flatpak aliases.
+environment setup first, followed by helpers, aliases and integrations.
+After pulling new modules, preview and rerun Stow as shown above, then
+open a new Bash session. Stow links each module individually.
+
+Use `bash_reload` to replace the current interactive shell after editing
+your configuration. It checks startup syntax and refuses to restart while
+jobs remain. Shell-local variables, functions and aliases will be lost
+unless your startup files define them again.
 
 ## Alias and function highlights
 
