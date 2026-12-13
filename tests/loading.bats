@@ -1,27 +1,41 @@
-setup() {
-    TEST_ROOT=$(mktemp -d)
-    TEST_HOME="$TEST_ROOT/home"
-    mkdir -p -- "$TEST_HOME/.bashrc.d"
-    REPO_ROOT=$(builtin cd -- "$BATS_TEST_DIRNAME/.." && pwd -P)
+load test_helper
 
-    printf 'printf "10\\n" >>"$ORDER_FILE"\n' >"$TEST_HOME/.bashrc.d/10-first.sh"
-    printf 'printf "20\\n" >>"$ORDER_FILE"\n' >"$TEST_HOME/.bashrc.d/20-second.sh"
-    printf 'printf "ignore\\n" >>"$ORDER_FILE"\n' >"$TEST_HOME/.bashrc.d/15-ignore.bak"
-    printf 'printf "example\\n" >>"$ORDER_FILE"\n' >"$TEST_HOME/.bashrc.d/90-local.sh.example"
+setup() {
+    setup_test_home
+    mkdir -p -- "$HOME/.bashrc.d"
+    printf '%s\n' 'load_order=alias' >"$HOME/.alias"
+    printf '%s\n' 'load_order+=-10' >"$HOME/.bashrc.d/10-first.sh"
+    printf '%s\n' 'load_order+=-20' >"$HOME/.bashrc.d/20-second.sh"
+    printf '%s\n' 'load_order+=-backup' >"$HOME/.bashrc.d/15-ignore.bak"
+    printf '%s\n' 'load_order+=-example' >"$HOME/.bashrc.d/90-local.sh.example"
 }
 
-teardown() { rm -rf -- "$TEST_ROOT"; }
+@test "interactive startup reads .alias before .sh modules in lexical order" {
+    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        [[ $load_order == alias-10-20 ]]
+    '
+    [ "$status" -eq 0 ]
+}
 
-@test "loader sources readable .sh modules in lexical order only" {
-    run env HOME="$TEST_HOME" ORDER_FILE="$TEST_HOME/order" \
-        bash --noprofile --norc -ic 'source "$1"' _ "$REPO_ROOT/.bashrc"
-    [ "$(cat -- "$TEST_HOME/order")" = $'10\n20' ]
+@test "local overrides take precedence over earlier modules" {
+    printf '%s\n' 'alias example=default' >"$HOME/.bashrc.d/30-default.sh"
+    printf '%s\n' 'alias example=local' >"$HOME/.bashrc.d/90-local.sh"
+    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        [[ ${BASH_ALIASES[example]} == local ]]
+    '
     [ "$status" -eq 0 ]
 }
 
 @test "loader does not leak its loop variable" {
-    run env HOME="$TEST_HOME" ORDER_FILE="$TEST_HOME/order" \
-        bash --noprofile --norc -ic 'source "$1"; ! declare -p _dotfiles_rc_file' \
-        _ "$REPO_ROOT/.bashrc"
+    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '! declare -p _dotfiles_rc_file'
+    [ "$status" -eq 0 ]
+}
+
+@test "non-interactive shells skip the prompt, aliases and modules" {
+    run bash --noprofile --norc -c '
+        PS1=unchanged
+        source "$REPO_ROOT/.bashrc" || exit 1
+        [[ $PS1 == unchanged && ! -v load_order ]]
+    '
     [ "$status" -eq 0 ]
 }

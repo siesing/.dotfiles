@@ -13,11 +13,13 @@ Git configuration. Other distro examples remain commented.
 
 ## Requirements
 
-Required at runtime: `bash`.
-Installation and maintenance use `git` and GNU `stow`.
-Verification uses `bats`, `shellcheck`, `shfmt`, and `fastfetch`.
-Optional helpers use `rsync`, `curl`, `iproute2`, `wireguard-tools`,
-`flatpak`, `nvm`, `npm`, `eza`, or `exa`.
+- Use Bash on Debian or Ubuntu. The helpers rely on GNU coreutils,
+  findutils and grep for options such as `ln -T` and `find -printf`.
+- Installation and maintenance use Git and GNU Stow.
+- Verification uses Bats 1.5 or later, ShellCheck, shfmt with Bats support,
+  and Fastfetch.
+- Optional commands use rsync, curl, iproute2, systemd, sudo, wireguard-tools,
+  Flatpak, NVM, npm, eza or exa.
 
 ## Safe installation
 
@@ -39,9 +41,10 @@ dotfiles a high-five:
 
 ## Bash loading order
 
-`.bashrc` loads readable `~/.bashrc.d/*.sh` files in numeric order:
-environment, functions, core aliases, system helpers, package aliases,
-Flatpak aliases, tool installers, and finally a local override.
+Interactive Bash reads `~/.alias` if available, then sources readable
+`~/.bashrc.d/*.sh` files in lexical order. The two-digit prefixes put
+environment setup first, followed by functions, core aliases, system
+helpers, APT aliases, Flatpak aliases and tool installers.
 
 ## Alias and function highlights
 
@@ -60,8 +63,9 @@ names such as `apt-update`, `apt-install`, and `apt-autoremove`.
 
 ## Machine-local overrides
 
-Put local settings in `.bashrc.d/90-local.sh`. The file is ignored by
-Git and loads last; `90-local.sh.example` explains the boundary.
+Put local settings in `~/.bashrc.d/90-local.sh`. The repository ignores
+this file in Git. It loads after all bundled modules. Any additional
+`.sh` files that sort later can override it.
 
 ## Check everything
 
