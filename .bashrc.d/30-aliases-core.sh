@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+# shellcheck shell=bash
 
 alias ls='ls --color=auto'
 alias la='ls -A'

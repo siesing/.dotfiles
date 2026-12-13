@@ -1,2 +1,3 @@
-# Machine-specific overrides go in 90-local.sh.
-# The real file is ignored by Git and loaded last.
+# shellcheck shell=bash
+# Put machine-specific overrides in 90-local.sh. Git ignores that file.
+# Its prefix places it after the bundled modules in Bash's glob order.
