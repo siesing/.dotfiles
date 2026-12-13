@@ -14,12 +14,16 @@ Git configuration.
 ## Requirements
 
 - Use Bash on Debian or Ubuntu. The helpers rely on GNU coreutils,
-  findutils and grep for options such as `ln -T` and `find -printf`.
+  findutils, awk, GNU sed and grep for options such as `ln -T` and `find -printf`.
 - Installation and maintenance use Git and GNU Stow.
 - Verification uses Bats 1.5 or later, ShellCheck, shfmt with Bats support,
   and Fastfetch.
 - Optional commands use rsync, curl, iproute2, systemd, sudo, wireguard-tools,
-  Flatpak, NVM, npm, eza or exa.
+  Flatpak, lsblk (util-linux), NVM, eza or exa.
+- File searches use GNU find and either ripgrep or GNU grep. Archive
+  extraction uses GNU tar and the corresponding compression tools (gzip,
+  bzip2, xz or zstd). Install `libarchive-tools` for `bsdtar` to read ZIP,
+  7z and supported RAR archives.
 
 ## Safe installation
 
@@ -43,22 +47,88 @@ dotfiles a high-five:
 
 Interactive Bash reads `~/.alias` if available, then sources readable
 `~/.bashrc.d/*.sh` files in lexical order. The two-digit prefixes put
-environment setup first, followed by functions, core aliases, system
-helpers, APT aliases, Flatpak aliases and tool installers.
+environment setup first, followed by helpers, aliases and integrations.
+After pulling new modules, preview and rerun Stow as shown above, then
+open a new Bash session. Stow links each module individually.
+
+| Module | Purpose |
+| --- | --- |
+| `10-environment.sh` | Environment variables |
+| `20-functions.sh` | Shared helpers, navigation, backups and history |
+| `25-files.sh` | Extraction and file searches |
+| `30-aliases-core.sh` | Everyday shortcuts |
+| `35-disk.sh` | Disk usage and file sizes |
+| `40-aliases-system.sh` | File counts, services, logs and power controls |
+| `45-network.sh` | Addresses, ports and WireGuard |
+| `50-apt-aliases.sh`, `60-flatpak-aliases.sh` | Package shortcuts |
+| `65-git.sh` | Git reporting for dot_status |
+| `75-development.sh`, `80-integrations.sh` | NVM, shell completion and Bash reload |
+| `85-dotfiles.sh` | Diagnosis, checks, status and help |
+| `90-local.sh` | Optional local overrides |
+
+## Managing your installation
+
+Run these commands from any directory. They use the checkout that supplied
+the loaded module, including when Stow linked it from a Git worktree.
+
+- `dot` enters the checkout and lists it with `cl`. Use `command dot` for Graphviz.
+- `dot_help` lists [bundled commands](docs/commands.txt). Try
+  `dot_help network`, `dot_help disk` or `dot_help port_info`.
+- `dot_doctor` checks tool availability and installed Stow links. Missing
+  required tools or incorrect links cause a nonzero exit. Optional tools
+  are advisory.
+- `dot_status` shows Git changes and the last fetched upstream status,
+  then previews Stow changes against your home directory. It does not
+  fetch or apply changes.
+- `dot_check` runs the full `scripts/check` suite.
+
+Use `bash_reload` to replace the current interactive shell after editing
+your configuration. It checks startup syntax and refuses to restart while
+jobs remain. Shell-local variables, functions and aliases will be lost
+unless your startup files define them again.
+
+## Files, disk and system commands
+
+| Example | Result |
+| --- | --- |
+| `up 3` | Ascend three levels and list the destination with `cl`. Defaults to one level. |
+| `fdir cache ~` | Find directory names containing text, ignoring case. |
+| `empty_dirs ~/Downloads` | List empty directories recursively. |
+| `broken_links ~/.config` | List broken symbolic links without removing them. |
+| `extract backup.tar.gz` | Unpack beside the archive into a new `backup.tar.gz.extracted` directory. Existing destinations are refused. Failed extractions may leave partial files. |
+| `ff config ~/projects` | Find filenames containing literal text, ignoring case. |
+| `search_text TODO src` | Print literal matches with paths and line numbers. Includes hidden and ignored files, skips .git directories. |
+| `recent_files 15 src` | List files modified in the last 15 minutes. Defaults to 60 minutes in the current directory. |
+| `disk_free` | Show filesystem usage excluding tmpfs and devtmpfs. |
+| `dir_size ~/.cache ~/Downloads` | Show total space used by each path. |
+| `disks` | Show disks, partitions, filesystem types and mount points. |
+| `disk_usage ~` | Show space used by immediate entries, including hidden ones, largest first. |
+| `largest_files ~/Downloads 5` | Find the largest regular files recursively by logical size. Defaults to 10. |
+| `http_status https://example.com` | Follow HTTP(S) redirects and show final URL, status, redirect count and timing. |
+| `network_info` | Show local addresses, default routes, DNS and WireGuard interfaces. Queries ipinfo.io for your public IP. |
+| `local_ips` | Show addresses on active network interfaces. |
+| `port_info 5173` | List local TCP and UDP listeners and visible process details. |
+| `wg_status wg0` | Show WireGuard status using sudo. Defaults to wg0. |
+| `boot_time` | Show boot duration and the ten longest unit activation times. |
+| `boot_errors` | Show errors from the current boot. |
+| `services_all` | List loaded services, including inactive units. |
+| `services_installed` | List installed systemd service files and their enablement states. |
+| `services_failed` | List failed systemd services. |
+| `logs nginx 50` | Print journal entries for a service. Defaults to 100 lines. |
 
 ## Alias and function highlights
 
 - `cd` runs `cl`, which follows physical paths, lists the directory and
   counts its immediate entries. Bare `cd` lists the current directory.
-  Use `builtin cd` to go home or `builtin cd DIR` to skip the listing.
+  Use `home` to go home or `builtin cd DIR` to skip the listing.
 - `mkcd DIR` creates and enters a directory. `count_files DIR` counts
   regular files recursively, including hidden files.
-- `bak FILE` creates a numbered backup on collision. `ch TEXT` searches
-  history for literal text.
+- `bak FILE` rejects symbolic links by default. With `bak --follow ~/.bashrc`,
+  the backup contains the target file's contents and is saved beside the
+  link as `~/.bashrc.bak`. Existing copies are preserved with numbered suffixes.
+- `ch TEXT` searches history for literal text.
 - `public_ip` queries ipinfo.io, `open_ports` runs `ss`, and `wg_up` and
   `wg_down` use sudo to manage WireGuard (default interface `wg0`).
-- Run `install_codex`, `install_opencode` or `install_pi` to install the
-  corresponding tool globally with npm. Pi uses `--ignore-scripts`.
 
 ## Package shortcuts
 
@@ -77,6 +147,11 @@ for Debian and Ubuntu. For example, `ainstall git` runs `sudo apt install git`.
 | `aclean` | `sudo apt clean` |
 | `ainfo` | `apt-cache show` |
 | `alist` | `apt list --installed` |
+| `aupgradable` | `apt list --upgradable` |
+| `flist` | `flatpak list --app` (applications only, use `flatpak list` to include runtimes) |
+| `fupdates` | `flatpak remote-ls --updates` |
+| `frunning` | `flatpak ps` |
+| `finfo REF` | `flatpak info REF` |
 
 ## Migrating from older aliases
 

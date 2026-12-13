@@ -12,13 +12,16 @@ if ((${#missing[@]})); then
     exit 2
 fi
 git diff --check
-mapfile -d '' shell_files < <(
+shell_files=()
+while IFS= read -r -d '' file; do
+    # The index still lists unstaged deletions.
+    [[ -e $file || -L $file ]] || continue
+    bash -n "$file"
+    shell_files+=("$file")
+done < <(
     git ls-files -z --cached --others --exclude-standard -- \
         .bashrc scripts/check '*.sh' '*.sh.example' '*.bash'
 )
-for file in "${shell_files[@]}"; do
-    bash -n "$file"
-done
 shellcheck -s bash "${shell_files[@]}"
 shfmt -ln bash -d -i 4 -ci "${shell_files[@]}"
 shfmt -ln bats -d -i 4 -ci tests/*.bats

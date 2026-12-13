@@ -26,13 +26,15 @@ _dotfiles_list_directory() {
 }
 
 _dotfiles_print_directory_counts() {
-    # Count each direct entry once, including hidden files and symlinks.
-    local num_dirs num_files
-    num_dirs=$(command find . -mindepth 1 -maxdepth 1 -type d -printf '\0' |
-        command wc -c)
-    num_files=$(command find . -mindepth 1 -maxdepth 1 ! -type d -printf '\0' |
-        command wc -c)
-    printf '(%d dir(s), %d file(s))\n' "$num_dirs" "$num_files"
+    # Emit one type per entry so filenames never affect the counts.
+    local counts
+    counts=$(
+        set -o pipefail
+        command find . -mindepth 1 -maxdepth 1 -printf '%y\n' |
+            command awk '$0 == "d" { dirs++ }
+                END { printf "(%d dir(s), %d file(s))", dirs, NR - dirs }'
+    ) || return
+    printf '%s\n' "$counts"
 }
 
 # With no argument, list the current directory again.
@@ -60,6 +62,19 @@ cl() {
     _dotfiles_print_directory_counts
 }
 
+up() {
+    local levels=${1-1} dir i
+    if (($# > 1)) || [[ ! $levels =~ ^[1-9][0-9]*$ ]]; then
+        printf 'Usage: up [levels]\n' >&2
+        return 2
+    fi
+    dir=$(builtin pwd -P) || return
+    for ((i = 0; i < levels && ${#dir} > 0; ++i)); do
+        dir=${dir%/*}
+    done
+    cl "${dir:-/}"
+}
+
 mkcd() {
     if (($# != 1)); then
         printf 'Usage: mkcd <directory>\n' >&2
@@ -85,14 +100,26 @@ mkcd() {
 
 # A subshell keeps the cleanup traps and restrictive umask local to the backup.
 bak() (
+    local follow=false
+    case ${1-} in
+        --follow)
+            follow=true
+            shift
+            ;;
+        --) shift ;;
+    esac
     if (($# != 1)); then
-        printf 'Usage: bak <file>\n' >&2
+        printf 'Usage: bak [--follow|--] <file>\n' >&2
         return 2
     fi
 
     local src=$1
-    if [[ ! -f $src || -L $src ]]; then
-        _dotfiles_error bak "'$src' is not a regular non-symlink file"
+    if [[ -L $src && $follow == false ]]; then
+        _dotfiles_error bak "'$src' is a symbolic link. Use bak --follow to copy its target"
+        return 1
+    fi
+    if [[ ! -f $src ]]; then
+        _dotfiles_error bak "'$src' is not a regular file"
         return 1
     fi
     if [[ ! -r $src ]]; then
@@ -109,7 +136,7 @@ bak() (
     fi
     trap 'rm -f -- "$tmp" "$error_file"' EXIT INT TERM
 
-    if ! command cp -a -- "$src" "$tmp"; then
+    if ! command cp --preserve=all --dereference -- "$src" "$tmp"; then
         _dotfiles_error bak "copy failed"
         return 1
     fi

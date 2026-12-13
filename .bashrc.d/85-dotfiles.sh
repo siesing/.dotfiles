@@ -1,0 +1,83 @@
+# shellcheck shell=bash
+
+# Resolve the individual Stow link while a relative source path is still valid.
+_dotfiles_root=$(command realpath -e -- "${BASH_SOURCE[0]}") || return
+_dotfiles_root=${_dotfiles_root%/*/*}
+
+dot() {
+    (($# == 0)) || return 2
+    cl "$_dotfiles_root"
+}
+
+dot_check() {
+    (($# == 0)) || return 2
+    "$_dotfiles_root/scripts/check"
+}
+
+dot_status() (
+    (($# == 0)) || return 2
+    builtin cd -- "$_dotfiles_root" || return
+    _dotfiles_git_status || return
+    _dotfiles_require_command stow dot_status || return
+    printf '\nStow preview for %s\n' "$HOME"
+    command stow --simulate --verbose --target="$HOME" .
+)
+
+_dotfiles_check_tools() {
+    local tool result=0
+    for tool in "$@"; do
+        if command -v "$tool" >/dev/null 2>&1; then
+            printf '  ok       %s\n' "$tool"
+        else
+            printf '  missing  %s\n' "$tool"
+            result=1
+        fi
+    done
+    return "$result"
+}
+
+dot_doctor() (
+    (($# == 0)) || return 2
+    builtin cd -- "$_dotfiles_root" || return
+    local path result=0
+
+    printf 'Core and installation\n'
+    _dotfiles_check_tools bash realpath find awk grep git stow || result=1
+    printf '\nVerification\n'
+    _dotfiles_check_tools bats shellcheck shfmt fastfetch || result=1
+    printf '\nOptional tools\n'
+    _dotfiles_check_tools rsync tar lsblk curl ip ss systemctl systemd-analyze journalctl sudo wg wg-quick \
+        flatpak nvm eza exa rg bsdtar gzip bzip2 xz zstd || :
+
+    printf '\nStow links in %s\n' "$HOME"
+    for path in .bashrc .bashrc.d/[0-9][0-9]-*.sh .gitconfig .config/fastfetch/config.jsonc; do
+        [[ $path != .bashrc.d/90-local.sh ]] || continue
+        if [[ -L $HOME/$path && $HOME/$path -ef $path ]]; then
+            printf '  ok       %s\n' "$path"
+        else
+            printf '  missing or incorrect link  %s\n' "$path"
+            result=1
+        fi
+    done
+    return "$result"
+)
+
+dot_help() {
+    if (($# > 1)); then
+        printf 'Usage: dot_help [category|command]\n' >&2
+        return 2
+    fi
+    local topic=${1-} line category="" found=0
+    while IFS= read -r line; do
+        if [[ $line == \[*\] ]]; then
+            category=${line:1:-1}
+        fi
+        if [[ -z $topic || $category == "$topic" || ${line%% *} == "$topic" ]]; then
+            printf '%s\n' "$line"
+            found=1
+        fi
+    done <"$_dotfiles_root/docs/commands.txt" || return
+    if ((!found)); then
+        _dotfiles_error dot_help "unknown topic '$topic'. Run dot_help to list all commands"
+    fi
+}

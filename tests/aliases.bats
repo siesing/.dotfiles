@@ -7,15 +7,17 @@ setup() {
     # Exclude machine-local modules even when they exist in the checkout.
     local module
     while IFS= read -r -d '' module; do
+        [[ -e $REPO_ROOT/$module ]] || continue
         ln -s -- "$REPO_ROOT/$module" "$HOME/$module"
-    done < <(git -C "$REPO_ROOT" ls-files -z -- '.bashrc.d/*.sh')
+    done < <(git -C "$REPO_ROOT" ls-files -z --cached --others --exclude-standard -- '.bashrc.d/*.sh')
 }
 
 @test "interactive startup provides the expected aliases without shadowing generic commands" {
     run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
         [[ ${BASH_ALIASES[lns]} == "ln -s --" ]] || exit 1
         [[ ${BASH_ALIASES[cd]} == cl ]] || exit 1
-        for action in update upgrade install remove autoremove search info list clean; do
+        [[ ${BASH_ALIASES[finfo]} == "flatpak info" ]] || exit 1
+        for action in update upgrade install remove autoremove search info list clean upgradable; do
             alias "a$action" >/dev/null || exit 1
             ! alias "apt-$action" >/dev/null 2>&1 || exit 1
             ! alias "$action" >/dev/null 2>&1 || exit 1
@@ -30,13 +32,14 @@ setup() {
 @test "Debian and Ubuntu shortcuts map to the expected APT commands" {
     run bash --noprofile --norc -c '
         source "$HOME/.bashrc.d/50-apt-aliases.sh" || exit 1
-        [[ ${#BASH_ALIASES[@]} == 9 ]] || exit 1
+        [[ ${#BASH_ALIASES[@]} == 10 ]] || exit 1
         for action in update upgrade install remove autoremove clean; do
             [[ ${BASH_ALIASES[a$action]} == "sudo apt $action" ]] || exit 1
         done
         [[ ${BASH_ALIASES[asearch]} == "apt-cache search" ]] || exit 1
         [[ ${BASH_ALIASES[ainfo]} == "apt-cache show" ]] || exit 1
-        [[ ${BASH_ALIASES[alist]} == "apt list --installed" ]]
+        [[ ${BASH_ALIASES[alist]} == "apt list --installed" ]] || exit 1
+        [[ ${BASH_ALIASES[aupgradable]} == "apt list --upgradable" ]]
     '
     [ "$status" -eq 0 ]
 }
@@ -64,4 +67,64 @@ setup() {
         done
     '
     [ "$status" -eq 0 ]
+}
+
+@test "dot_help covers every bundled alias and public function" {
+    run -0 env -i HOME="$HOME" PATH="$PATH" bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        help_text=$(dot_help) || exit 1
+        for name in "${!BASH_ALIASES[@]}" $(compgen -A function); do
+            [[ $name == _* ]] && continue
+            cut -d " " -f1 <<<"$help_text" | grep -Fxq -- "$name" || {
+                echo "Missing help for $name"
+                exit 1
+            }
+        done
+    '
+}
+
+@test "dot_help filters by category or command and diagnoses unknown topics" {
+    source "$FUNCTIONS_FILE"
+    source "$REPO_ROOT/.bashrc.d/85-dotfiles.sh"
+    run -0 dot_help network
+    [[ $output == *local_ips* && $output == *port_info* && $output != *ainstall* ]]
+    run -0 dot_help logs
+    [[ $output == 'logs SERVICE'* && $output != *services_failed* ]]
+    run -1 dot_help missing
+    run -2 dot_help one two
+}
+
+@test "Flatpak shortcuts distinguish installed apps, available updates and running apps" {
+    stub_command flatpak 'printf "flatpak %s\n" "$*"'
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        flist
+        fupdates
+        frunning
+    '
+    [[ $output == *$'flatpak list --app\nflatpak remote-ls --updates\nflatpak ps'* ]]
+}
+
+@test "disk aliases report storage and forward paths with spaces" {
+    for tool in df lsblk du; do
+        stub_command "$tool" 'printf "%s" "${0##*/}"; printf " <%s>" "$@"; echo'
+    done
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        disk_free
+        disks
+        dir_size "-my files"
+    '
+    [[ $output == *'df <-hT> <-x> <tmpfs> <-x> <devtmpfs>'* ]]
+    [[ $output == *'lsblk <-o> <NAME,SIZE,FSTYPE,TYPE,MOUNTPOINTS,MODEL>'* ]]
+    [[ $output == *'du <-sh> <--> <-my files>'* ]]
+}
+
+@test "home changes directory silently and now prints two lines from one date call" {
+    stub_command date 'echo "$1" >>"$TEST_ROOT/date-args"; /bin/date -u -d @0 "$@"'
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        home
+        [[ $PWD == "$HOME" ]] || exit 1
+        now
+    '
+    [[ $output == *$'1970-01-01\n00:00:00'* ]]
+    [[ $output != *"dir(s)"* ]]
+    [ "$(cat "$TEST_ROOT/date-args")" = "+%F%n%T" ]
 }
