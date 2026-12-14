@@ -17,6 +17,23 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
+@test "aliases cannot break module definitions and still expand in local overrides" {
+    cp "$FUNCTIONS_FILE" "$HOME/.bashrc.d/20-functions.sh"
+    echo "alias up='cd ..'" >>"$HOME/.alias"
+    echo "alias local_marker='local_loaded=yes'" >>"$HOME/.alias"
+    echo local_marker >"$HOME/.bashrc.d/90-local.sh"
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        declare -F up bak && shopt -q expand_aliases &&
+            [[ $local_loaded == yes && ${BASH_ALIASES[up]} == "cd .." ]]
+    '
+}
+
+@test "the Bash prompt stays local even if PS1 was exported" {
+    PS1=old run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        [[ $PS1 == *"\w"* ]] && ! printenv PS1
+    '
+}
+
 @test "local overrides take precedence over earlier modules" {
     printf '%s\n' 'alias example=default' >"$HOME/.bashrc.d/30-default.sh"
     printf '%s\n' 'alias example=local' >"$HOME/.bashrc.d/90-local.sh"

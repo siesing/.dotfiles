@@ -48,8 +48,9 @@ dotfiles a high-five:
 Interactive Bash reads `~/.alias` if available, then sources readable
 `~/.bashrc.d/*.sh` files in lexical order. The two-digit prefixes put
 environment setup first, followed by helpers, aliases and integrations.
-After pulling new modules, preview and rerun Stow as shown above, then
-open a new Bash session. Stow links each module individually.
+Modules numbered 10 through 89 load with alias expansion disabled so
+existing aliases cannot break function definitions. Local overrides
+such as `90-local.sh` use the shell's usual alias settings.
 
 | Module | Purpose |
 | --- | --- |
