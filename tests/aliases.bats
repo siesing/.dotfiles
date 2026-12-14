@@ -93,20 +93,30 @@ setup() {
     '
 }
 
-@test "dot_help covers every bundled alias and public function" {
+@test "dot_help lists exactly the bundled aliases, public functions and cd" {
     run -0 env -i HOME="$HOME" PATH="$PATH" bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         help_text=$(dot_help) || exit 1
+        declare -A commands=([cd]=1)
         shopt -s extdebug
         for name in "${!BASH_ALIASES[@]}" $(compgen -A function); do
             [[ $name == _* ]] && continue
             if [[ ! -v BASH_ALIASES[$name] && $(declare -F "$name") != *"$HOME/.bashrc.d/"* ]]; then
                 continue
             fi
-            cut -d " " -f1 <<<"$help_text" | grep -Fxq -- "$name" || {
-                echo "Missing help for $name"
+            commands[$name]=1
+        done
+        while read -r name rest; do
+            [[ -z $name || $name == \[*\] ]] && continue
+            [[ -v commands[$name] ]] || {
+                echo "Unknown or duplicate command in help: $name"
                 exit 1
             }
-        done
+            unset "commands[$name]"
+        done <<<"$help_text"
+        if ((${#commands[@]})); then
+            echo "Missing help for ${!commands[*]}"
+            exit 1
+        fi
     '
 }
 
