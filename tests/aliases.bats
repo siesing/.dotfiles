@@ -10,6 +10,7 @@ setup() {
         [[ -e $REPO_ROOT/$module ]] || continue
         ln -s -- "$REPO_ROOT/$module" "$HOME/$module"
     done < <(git -C "$REPO_ROOT" ls-files -z --cached --others --exclude-standard -- '.bashrc.d/*.sh')
+    wait "$!"
 }
 
 @test "interactive startup provides the expected aliases without shadowing generic commands" {

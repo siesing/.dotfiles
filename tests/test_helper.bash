@@ -5,6 +5,13 @@ export REPO_ROOT
 
 setup_test_home() {
     bats_require_minimum_version 1.5.0
+    # git -C still honors an inherited GIT_DIR, even for git init.
+    local git_vars variable
+    git_vars=$(git rev-parse --local-env-vars) || return
+    while IFS= read -r variable; do
+        unset "$variable"
+    done <<<"$git_vars"
+    unset GIT_CONFIG_GLOBAL GIT_CONFIG_SYSTEM
     export TEST_ROOT="$BATS_TEST_TMPDIR"
     export TEST_HOME="$TEST_ROOT/home"
     mkdir -- "$TEST_HOME" "$TEST_ROOT/bin"

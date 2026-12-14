@@ -1,5 +1,28 @@
 load test_helper
 
+@test "test setup isolates git init from inherited repository paths" {
+    export GIT_DIR="$BATS_TEST_TMPDIR/sentinel.git"
+    export GIT_WORK_TREE="$BATS_TEST_TMPDIR"
+    export GIT_INDEX_FILE="$BATS_TEST_TMPDIR/sentinel.index"
+    setup_test_home
+    git -C "$HOME" init -q
+    [ -d "$HOME/.git" ]
+    [ ! -e "$TEST_ROOT/sentinel.git" ]
+    [ -z "${GIT_INDEX_FILE-}" ]
+    [ -z "${GIT_WORK_TREE-}" ]
+}
+
+@test "check stops when git returns a partial file list" {
+    setup_test_home
+    stub_command git '
+        if [[ $1 == ls-files ]]; then
+            printf ".bashrc\0"
+            exit 73
+        fi'
+    stub_command shellcheck 'exit 42'
+    run -73 "$REPO_ROOT/scripts/check"
+}
+
 @test "fastfetch is distro-neutral and network-free" {
     run grep -zEq '"source"[[:space:]]*:' "$REPO_ROOT/.config/fastfetch/config.jsonc"
     [ "$status" -eq 1 ]
