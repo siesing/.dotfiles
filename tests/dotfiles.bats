@@ -39,7 +39,7 @@ setup() {
 
 @test "dot_doctor tolerates missing optional tools and detects wrong Stow targets" {
     local tool
-    for tool in bash realpath find awk grep git stow bats shellcheck shfmt fastfetch; do
+    for tool in bash realpath find awk grep git stow bats shellcheck shfmt fastfetch tar gzip; do
         stub_command "$tool" 'exit 99'
     done
     PATH="$TEST_ROOT/bin" run -0 dot_doctor

@@ -44,10 +44,10 @@ dot_doctor() (
     printf 'Core and installation\n'
     _dotfiles_check_tools bash realpath find awk grep git stow || result=1
     printf '\nVerification\n'
-    _dotfiles_check_tools bats shellcheck shfmt fastfetch || result=1
+    _dotfiles_check_tools bats shellcheck shfmt fastfetch tar gzip || result=1
     printf '\nOptional tools\n'
-    _dotfiles_check_tools rsync tar lsblk curl ip ss systemctl systemd-analyze journalctl sudo wg wg-quick \
-        flatpak eza exa rg bsdtar gzip bzip2 xz zstd || :
+    _dotfiles_check_tools rsync lsblk curl ip ss systemctl systemd-analyze journalctl sudo wg wg-quick \
+        flatpak eza exa rg bsdtar bzip2 xz zstd || :
 
     printf '\nStow links in %s\n' "$HOME"
     for path in .bashrc.d .config .config/fastfetch; do

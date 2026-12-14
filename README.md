@@ -17,7 +17,7 @@ Git configuration.
   findutils, awk, GNU sed and grep for options such as `ln -T` and `find -printf`.
 - Installation and maintenance use Git and GNU Stow.
 - Verification uses Bats 1.5 or later, ShellCheck, shfmt with Bats support,
-  and Fastfetch.
+  GNU tar, gzip and Fastfetch.
 - Optional commands use rsync, curl, iproute2, systemd, sudo, wireguard-tools,
   Flatpak, lsblk (util-linux), eza or exa.
 - File searches use GNU find and either ripgrep or GNU grep. Archive
