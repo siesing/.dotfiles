@@ -1,0 +1,10 @@
+(^|/)\.gitconfig\.local$
+(^|/)\.stow-local-ignore$
+(^|/)\.bashrc\.d/90-local\.sh(\.example)?$
+.+~
+\#.*\#
+\.\#.+
+.*\.sw[po]
+.*\.(orig|bak(\.\d+)?|backup|tmp|temp)
+.*\.bak\.(tmp|error)\..+
+\.DS_Store

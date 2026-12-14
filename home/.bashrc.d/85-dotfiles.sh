@@ -2,7 +2,7 @@
 
 # Resolve the individual Stow link while a relative source path is still valid.
 _dotfiles_root=$(command realpath -e -- "${BASH_SOURCE[0]}") || return
-_dotfiles_root=${_dotfiles_root%/*/*}
+_dotfiles_root=${_dotfiles_root%/*/*/*}
 
 dot() {
     (($# == 0)) || return 2
@@ -20,7 +20,7 @@ dot_status() (
     _dotfiles_git_status || return
     _dotfiles_require_command stow dot_status || return
     printf '\nStow preview for %s\n' "$HOME"
-    command stow --simulate --verbose --restow --target="$HOME" .
+    command stow --dir="$_dotfiles_root" --simulate --verbose --restow --target="$HOME" home
 )
 
 _dotfiles_check_tools() {
@@ -38,16 +38,16 @@ _dotfiles_check_tools() {
 
 dot_doctor() (
     (($# == 0)) || return 2
-    builtin cd -- "$_dotfiles_root" || return
+    builtin cd -- "$_dotfiles_root/home" || return
     local path result=0 link_errors=0
 
     printf 'Core and installation\n'
     _dotfiles_check_tools bash realpath find awk grep git stow || result=1
     printf '\nVerification\n'
-    _dotfiles_check_tools bats shellcheck shfmt fastfetch || result=1
+    _dotfiles_check_tools bats shellcheck shfmt fastfetch tar gzip || result=1
     printf '\nOptional tools\n'
-    _dotfiles_check_tools rsync tar lsblk curl ip ss systemctl systemd-analyze journalctl sudo wg wg-quick \
-        flatpak nvm eza exa rg bsdtar gzip bzip2 xz zstd || :
+    _dotfiles_check_tools rsync lsblk curl ip ss systemctl systemd-analyze journalctl sudo wg wg-quick \
+        flatpak eza exa rg bsdtar bzip2 xz zstd || :
 
     printf '\nStow links in %s\n' "$HOME"
     for path in .bashrc.d .config .config/fastfetch; do
@@ -72,7 +72,7 @@ dot_doctor() (
         fi
     done
     if ((link_errors)); then
-        printf 'Back up local files and preview changes in %q with stow --simulate --verbose --restow --target=%q .\n' "$_dotfiles_root" "$HOME"
+        printf 'Back up local files and preview changes in %q with stow --dir=%q --simulate --verbose --restow --target=%q home\n' "$_dotfiles_root" "$_dotfiles_root" "$HOME"
         return 1
     fi
     return "$result"

@@ -3,7 +3,7 @@ load test_helper
 setup() {
     setup_test_home
     source "$FUNCTIONS_FILE"
-    source "$REPO_ROOT/.bashrc.d/45-network.sh"
+    source "$REPO_ROOT/home/.bashrc.d/45-network.sh"
 }
 
 @test "http_status restricts protocols, follows redirects and passes a single literal URL" {

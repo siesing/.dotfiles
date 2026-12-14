@@ -7,23 +7,22 @@ setup() {
     # Exclude machine-local modules even when they exist in the checkout.
     local module
     while IFS= read -r -d '' module; do
-        [[ -e $REPO_ROOT/$module ]] || continue
-        ln -s -- "$REPO_ROOT/$module" "$HOME/$module"
-    done < <(git -C "$REPO_ROOT" ls-files -z --cached --others --exclude-standard -- '.bashrc.d/*.sh')
+        [[ -e $REPO_ROOT/home/$module ]] || continue
+        ln -s -- "$REPO_ROOT/home/$module" "$HOME/$module"
+    done < <(git -C "$REPO_ROOT/home" ls-files -z --cached --others --exclude-standard -- '.bashrc.d/*.sh')
     wait "$!"
 }
 
 @test "interactive startup provides the expected aliases without shadowing generic commands" {
-    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         [[ ${BASH_ALIASES[lns]} == "ln -s --" ]] || exit 1
-        [[ ${BASH_ALIASES[cd]} == cl ]] || exit 1
         [[ ${BASH_ALIASES[finfo]} == "flatpak info" ]] || exit 1
         for action in update upgrade install remove autoremove search info list clean upgradable; do
             alias "a$action" >/dev/null || exit 1
             ! alias "apt-$action" >/dev/null 2>&1 || exit 1
             ! alias "$action" >/dev/null 2>&1 || exit 1
         done
-        for name in . rd md nano vim count myip openports wgup wgdown; do
+        for name in . cd rd md nano vim count myip openports wgup wgdown; do
             ! alias "$name" >/dev/null 2>&1 || exit 1
         done
     '
@@ -47,29 +46,38 @@ setup() {
 
 @test "wget resumes only when invoked through wgetc" {
     stub_command wget 'printf "args %s\n" "$*"'
-    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         wget example.test/file
         wgetc example.test/file
     '
     [[ $output == *$'args example.test/file\nargs -c example.test/file' ]]
 }
 
-@test "cd lists the current directory by default and dot shortcuts ascend one to three levels" {
+@test "cd stays silent, defaults to HOME and remembers the previous directory after cl" {
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+        [[ $(cd "$TEST_ROOT" && pwd) == "$TEST_ROOT" ]] || exit 1
+        cd -P -- "$TEST_ROOT" || exit 1
+        cd && [[ $PWD == "$HOME" ]] || exit 1
+        cl >/dev/null || exit 1
+        cd - >/dev/null && [[ $PWD == "$TEST_ROOT" ]]
+    '
+}
+
+@test "dot shortcuts ascend one to three levels and list the destination" {
     stub_command eza ':'
     mkdir -p -- "$TEST_ROOT/a/b/c/d/e/f"
-    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         cd "$TEST_ROOT/a/b/c/d/e/f" >/dev/null || exit 1
-        cd && [[ $PWD == "$TEST_ROOT/a/b/c/d/e/f" ]] || exit 1
         .. && [[ $PWD == "$TEST_ROOT/a/b/c/d/e" ]] || exit 1
         ... && [[ $PWD == "$TEST_ROOT/a/b/c" ]] || exit 1
         .... && [[ $PWD == "$TEST_ROOT" ]]
     '
     [ "$status" -eq 0 ]
-    [[ "$output" == *"(0 dir(s), 0 file(s))"* ]]
+    [[ "$output" == *"(1 dir(s), 0 file(s))"* ]]
 }
 
 @test "interactive startup exposes system helper functions" {
-    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         for helper in count_files public_ip open_ports services_active \
             services_all services_running wg_up wg_down system_reboot \
             system_shutdown; do
@@ -80,10 +88,14 @@ setup() {
 }
 
 @test "dot_help covers every bundled alias and public function" {
-    run -0 env -i HOME="$HOME" PATH="$PATH" bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+    run -0 env -i HOME="$HOME" PATH="$PATH" bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         help_text=$(dot_help) || exit 1
+        shopt -s extdebug
         for name in "${!BASH_ALIASES[@]}" $(compgen -A function); do
             [[ $name == _* ]] && continue
+            if [[ ! -v BASH_ALIASES[$name] && $(declare -F "$name") != *"$HOME/.bashrc.d/"* ]]; then
+                continue
+            fi
             cut -d " " -f1 <<<"$help_text" | grep -Fxq -- "$name" || {
                 echo "Missing help for $name"
                 exit 1
@@ -94,7 +106,7 @@ setup() {
 
 @test "dot_help filters by category or command and diagnoses unknown topics" {
     source "$FUNCTIONS_FILE"
-    source "$REPO_ROOT/.bashrc.d/85-dotfiles.sh"
+    source "$REPO_ROOT/home/.bashrc.d/85-dotfiles.sh"
     run -0 dot_help network
     [[ $output == *local_ips* && $output == *port_info* && $output != *ainstall* ]]
     run -0 dot_help logs
@@ -105,7 +117,7 @@ setup() {
 
 @test "Flatpak shortcuts distinguish installed apps, available updates and running apps" {
     stub_command flatpak 'printf "flatpak %s\n" "$*"'
-    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         flist
         fupdates
         frunning
@@ -117,7 +129,7 @@ setup() {
     for tool in df lsblk du; do
         stub_command "$tool" 'printf "%s" "${0##*/}"; printf " <%s>" "$@"; echo'
     done
-    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         disk_free
         disks
         dir_size "-my files"
@@ -129,7 +141,7 @@ setup() {
 
 @test "home changes directory silently and now prints two lines from one date call" {
     stub_command date 'echo "$1" >>"$TEST_ROOT/date-args"; /bin/date -u -d @0 "$@"'
-    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         home
         [[ $PWD == "$HOME" ]] || exit 1
         now

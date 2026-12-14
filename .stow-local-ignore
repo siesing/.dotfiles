@@ -1,18 +1,2 @@
-(^|/)\.git($|/)
-(^|/)\.gitignore$
-(^|/)\.superpowers($|/)
-(^|/)\.stow-local-ignore$
-(^|/)\.stowrc$
-(^|/)docs($|/)
-(^|/)scripts($|/)
-(^|/)tests($|/)
-(^|/)README\.md$
-(^|/)LICENSE$
-(^|/)\.bashrc\.d/90-local\.sh(\.example)?$
-.+~
-\#.*\#
-\.\#.+
-.*\.sw[po]
-.*\.(orig|bak(\.\d+)?|backup|tmp|temp)
-.*\.bak\.(tmp|error)\..+
-\.DS_Store
+# The old "stow ." command must never install project files. Use "stow home".
+.+

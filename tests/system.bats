@@ -3,9 +3,9 @@ load test_helper
 setup() {
     setup_test_home
     source "$FUNCTIONS_FILE"
-    source "$REPO_ROOT/.bashrc.d/25-files.sh"
-    source "$REPO_ROOT/.bashrc.d/40-aliases-system.sh"
-    source "$REPO_ROOT/.bashrc.d/45-network.sh"
+    source "$REPO_ROOT/home/.bashrc.d/25-files.sh"
+    source "$REPO_ROOT/home/.bashrc.d/40-aliases-system.sh"
+    source "$REPO_ROOT/home/.bashrc.d/45-network.sh"
 }
 
 @test "count_files follows only the starting link and accepts find expression names" {

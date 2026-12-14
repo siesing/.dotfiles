@@ -2,9 +2,9 @@ load test_helper
 
 setup() {
     setup_test_home
-    export INTEGRATIONS="$REPO_ROOT/.bashrc.d/80-integrations.sh"
+    export INTEGRATIONS="$REPO_ROOT/home/.bashrc.d/80-integrations.sh"
     source "$FUNCTIONS_FILE"
-    source "$REPO_ROOT/.bashrc.d/40-aliases-system.sh"
+    source "$REPO_ROOT/home/.bashrc.d/40-aliases-system.sh"
     source "$INTEGRATIONS"
 }
 

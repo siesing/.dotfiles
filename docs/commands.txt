@@ -1,10 +1,10 @@
 [navigation]
 cl [DIR]                   List and count entries, optionally changing directory first
-cd [DIR]                   Same as cl. With no arguments, list the current directory
+cd [DIR]                   Change directory (Bash builtin). Defaults to HOME
 home                       Go to your home directory without listing it
-..                         Go up one level
-...                        Go up two levels
-....                       Go up three levels
+..                         Go up one level and list the destination
+...                        Go up two levels and list the destination
+....                       Go up three levels and list the destination
 mkcd DIR                   Create and enter a directory
 up [LEVELS]                Go up one or more levels and list the destination
 

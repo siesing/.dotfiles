@@ -1,0 +1,24 @@
+name: Check dotfiles
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: debian:trixie-slim
+    steps:
+      - name: Install verification tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends bash-completion bats ca-certificates fastfetch git gzip shellcheck shfmt stow tar
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Trust the mounted checkout across temporary test homes
+        run: git config --system --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Check committed whitespace
+        run: git diff --check "$(git hash-object -t tree /dev/null)" HEAD
+      - run: ./scripts/check

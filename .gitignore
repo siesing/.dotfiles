@@ -26,11 +26,17 @@ Thumbs.db
 
 # Backup files
 *.bak
+*.bak.[0-9]*
+*.bak.tmp.*
+*.bak.error.*
 *.backup
 *.orig
 
 # System-specific files that vary by machine
-.config/*/session*
-.config/*/state*
-.config/*/cache*
-.bashrc.d/90-local.sh
+home/.config/*/session*
+home/.config/*/state*
+home/.config/*/cache*
+home/.bashrc.d/90-local.sh
+/.gitconfig.local
+/home/.gitconfig.local
+/.bashrc.d/90-local.sh

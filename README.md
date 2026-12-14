@@ -17,9 +17,9 @@ Git configuration.
   findutils, awk, GNU sed and grep for options such as `ln -T` and `find -printf`.
 - Installation and maintenance use Git and GNU Stow.
 - Verification uses Bats 1.5 or later, ShellCheck, shfmt with Bats support,
-  and Fastfetch.
+  GNU tar, gzip and Fastfetch.
 - Optional commands use rsync, curl, iproute2, systemd, sudo, wireguard-tools,
-  Flatpak, lsblk (util-linux), NVM, eza or exa.
+  Flatpak, lsblk (util-linux), eza or exa.
 - File searches use GNU find and either ripgrep or GNU grep. Archive
   extraction uses GNU tar and the corresponding compression tools (gzip,
   bzip2, xz or zstd). Install `libarchive-tools` for `bsdtar` to read ZIP,
@@ -29,48 +29,61 @@ Git configuration.
 
     git clone https://github.com/siesing/.dotfiles.git "$HOME/.dotfiles"
     cd "$HOME/.dotfiles"
-    stow --simulate --verbose .
+    stow --dir="$PWD" --simulate --verbose --target="$HOME" home
 
-The location matters: from `$HOME/.dotfiles`, Stow's default target is
-`$HOME`, so the symlink magic lands where intended.
-Back up and inspect conflicts. If the preview looks right, give the
-dotfiles a high-five:
+Only the `home/` package is installed. Always run these commands from the
+checkout root so Stow reads `.stowrc` and creates individual file links.
+Back up and inspect conflicts before applying the preview.
 
-    stow .
+    stow --dir="$PWD" --target="$HOME" home
 
 ## Updating an existing installation
 
-After pulling changes, run the preview from the checkout you installed.
-Restowing removes stale module links and replaces older directory links
-with individual file links.
+### Migrating from the old root package
 
-    stow --simulate --verbose --restow --target="$HOME" .
+If you installed with `stow .`, **before pulling this layout change**, back
+up machine-specific files such as `90-local.sh` outside the checkout.
+Check for linked directories with `ls -ld ~/.bashrc.d ~/.config ~/.config/fastfetch`.
+Preview removal from the old checkout and inspect every affected link.
 
-Inspect the planned removals and back up local files first. If an older
-installation linked all of `~/.bashrc.d` or `~/.config` into the checkout,
-move machine-specific files such as `90-local.sh` out of the checkout
-before restowing. Restore them under the new directories in your home
-afterward. When the preview looks right, apply it and open a new shell.
+    stow --dir="$PWD" --simulate --verbose --delete --target="$HOME" .
+    stow --dir="$PWD" --delete --target="$HOME" .
 
-    stow --restow --target="$HOME" .
+Then update the checkout and follow the installation steps above. Restore
+local files under the real directories in your home and open a fresh shell.
+If you already updated, inspect any dangling links with `readlink` and
+remove only links that still point at the old checkout paths before installing.
+The new root ignores all paths for `stow .`.
+
+### Updating the home package
+
+After pulling changes, preview removal of stale links and installation of
+new files. Check the preview before applying it.
+
+    stow --dir="$PWD" --simulate --verbose --restow --target="$HOME" home
+    stow --dir="$PWD" --restow --target="$HOME" home
 
 ## Give Git your own identity
+
+Use `--file ~/.gitconfig.local` for machine-specific settings. Git follows
+the Stow link when writing with `--global`, which can change the tracked
+configuration. Review its diff before committing.
 
     git config --file ~/.gitconfig.local user.name "Your Name"
     git config --file ~/.gitconfig.local user.email "you@example.com"
 
 ## Bash loading order
 
-Interactive Bash reads `~/.alias` if available, then sources readable
+Interactive Bash reads `~/.bash_aliases` and `~/.alias` if available, then sources readable
 `~/.bashrc.d/*.sh` files in lexical order. The two-digit prefixes put
-environment setup first, followed by helpers, aliases and integrations.
+history and completion first, followed by helpers, aliases and integrations.
 Modules numbered 10 through 89 load with alias expansion disabled so
 existing aliases cannot break function definitions. Local overrides
 such as `90-local.sh` use the shell's usual alias settings.
 
 | Module | Purpose |
 | --- | --- |
-| `10-environment.sh` | Environment variables |
+| `15-shell.sh` | Append history and load system Bash completion when available |
 | `20-functions.sh` | Shared helpers, navigation, backups and history |
 | `25-files.sh` | Extraction and file searches |
 | `30-aliases-core.sh` | Everyday shortcuts |
@@ -79,9 +92,13 @@ such as `90-local.sh` use the shell's usual alias settings.
 | `45-network.sh` | Addresses, ports and WireGuard |
 | `50-apt-aliases.sh`, `60-flatpak-aliases.sh` | Package shortcuts |
 | `65-git.sh` | Git reporting for dot_status |
-| `75-development.sh`, `80-integrations.sh` | NVM, shell completion and Bash reload |
+| `80-integrations.sh` | Bash reload |
 | `85-dotfiles.sh` | Diagnosis, checks, status and help |
 | `90-local.sh` | Optional local overrides |
+
+History ignores consecutive duplicates and commands starting with a space.
+Bash keeps 10,000 entries in memory and 20,000 lines on disk. Set overrides in
+`~/.bashrc.d/90-local.sh`.
 
 ## Managing your installation
 
@@ -135,9 +152,10 @@ unless your startup files define them again.
 
 ## Alias and function highlights
 
-- `cd` runs `cl`, which follows physical paths, lists the directory and
-  counts its immediate entries. Bare `cd` lists the current directory.
-  Use `home` to go home or `builtin cd DIR` to skip the listing.
+- `cd` uses the Bash builtin. With no arguments, it goes home.
+- `cl DIR` follows physical paths, lists the directory and counts its
+  immediate entries. Bare `cl` lists the current directory without changing
+  the previous directory. The shortcuts `..`, `...` and `....` use `cl`.
 - `mkcd DIR` creates and enters the literal path, ignoring `CDPATH`.
   `count_files DIR` follows a symlink supplied as the starting directory
   and skips links encountered inside it.
@@ -154,9 +172,9 @@ unless your startup files define them again.
 
 ## Package shortcuts
 
-[`50-apt-aliases.sh`](.bashrc.d/50-apt-aliases.sh) defines the `a` shortcuts
+[`50-apt-aliases.sh`](home/.bashrc.d/50-apt-aliases.sh) defines the `a` shortcuts
 for Debian and Ubuntu. For example, `ainstall git` runs `sudo apt install git`.
-[`60-flatpak-aliases.sh`](.bashrc.d/60-flatpak-aliases.sh) uses `f` for Flatpak.
+[`60-flatpak-aliases.sh`](home/.bashrc.d/60-flatpak-aliases.sh) uses `f` for Flatpak.
 
 | Alias | Command |
 | --- | --- |
@@ -188,8 +206,9 @@ for Debian and Ubuntu. For example, `ainstall git` runs `sudo apt install git`.
 
 ## Machine-local overrides
 
-Put local settings in `~/.bashrc.d/90-local.sh`. The repository ignores
-this file in Git. It loads after all bundled modules. Any additional
+Put local settings and development tool initialization in `~/.bashrc.d/90-local.sh` outside the checkout.
+The local file loads after all bundled modules. Stow skips any copy inside
+the package. Additional
 `.sh` files that sort later can override it.
 
 ## Check everything
@@ -198,12 +217,12 @@ this file in Git. It loads after all bundled modules. Any additional
 
 ## Uninstall
 
-    stow --simulate --delete --verbose .
-    stow --delete .
+    stow --dir="$PWD" --simulate --delete --verbose --target="$HOME" home
+    stow --dir="$PWD" --delete --target="$HOME" home
 
 ## Troubleshooting
 
 Start with `./scripts/check` and read the first failure. Optional tools
-are guarded, so missing NVM or Flatpak must not break startup.
+are guarded, so missing Flatpak must not break startup.
 
 Ready for a joyride? Buckle up and open a new terminal! :tada:
