@@ -20,7 +20,7 @@ dot_status() (
     _dotfiles_git_status || return
     _dotfiles_require_command stow dot_status || return
     printf '\nStow preview for %s\n' "$HOME"
-    command stow --simulate --verbose --target="$HOME" .
+    command stow --simulate --verbose --restow --target="$HOME" .
 )
 
 _dotfiles_check_tools() {
@@ -39,7 +39,7 @@ _dotfiles_check_tools() {
 dot_doctor() (
     (($# == 0)) || return 2
     builtin cd -- "$_dotfiles_root" || return
-    local path result=0
+    local path result=0 link_errors=0
 
     printf 'Core and installation\n'
     _dotfiles_check_tools bash realpath find awk grep git stow || result=1
@@ -50,15 +50,31 @@ dot_doctor() (
         flatpak nvm eza exa rg bsdtar gzip bzip2 xz zstd || :
 
     printf '\nStow links in %s\n' "$HOME"
+    for path in .bashrc.d .config .config/fastfetch; do
+        if [[ -L $HOME/$path && $HOME/$path -ef $path ]]; then
+            printf '  folded directory  %s\n' "$path"
+            link_errors=1
+        fi
+    done
+    for path in "$HOME"/.bashrc.d/*.sh; do
+        if [[ -L $path && ! -e $path ]]; then
+            printf '  dangling link  .bashrc.d/%s\n' "${path##*/}"
+            link_errors=1
+        fi
+    done
     for path in .bashrc .bashrc.d/[0-9][0-9]-*.sh .gitconfig .config/fastfetch/config.jsonc; do
         [[ $path != .bashrc.d/90-local.sh ]] || continue
         if [[ -L $HOME/$path && $HOME/$path -ef $path ]]; then
             printf '  ok       %s\n' "$path"
         else
             printf '  missing or incorrect link  %s\n' "$path"
-            result=1
+            link_errors=1
         fi
     done
+    if ((link_errors)); then
+        printf 'Back up local files and preview changes in %q with stow --simulate --verbose --restow --target=%q .\n' "$_dotfiles_root" "$HOME"
+        return 1
+    fi
     return "$result"
 )
 

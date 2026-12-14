@@ -53,6 +53,39 @@ setup() {
     [[ "$output" == *'missing  git'* ]]
 }
 
+@test "dot_status previews removing stale modules and dot_doctor detects them" {
+    git -C "$REPO" init -q
+    builtin cd "$REPO"
+    touch .bashrc.d/70-retired.sh
+    stow --target="$HOME" .
+    unlink .bashrc.d/70-retired.sh
+    echo local >"$HOME/.bashrc.d/90-local.sh"
+    run -1 dot_doctor
+    [[ $output == *'dangling link  .bashrc.d/70-retired.sh'* ]]
+    run -0 dot_status
+    [[ $output == *'UNLINK: .bashrc.d/70-retired.sh'* ]]
+    [ -L "$HOME/.bashrc.d/70-retired.sh" ]
+    stow --restow --target="$HOME" .
+    [ ! -L "$HOME/.bashrc.d/70-retired.sh" ]
+    [ "$(cat "$HOME/.bashrc.d/90-local.sh")" = local ]
+}
+
+@test "dot_doctor identifies old folded installations before restow" {
+    builtin cd "$REPO"
+    stow --delete --target="$HOME" .
+    rmdir "$HOME/.bashrc.d" "$HOME/.config/fastfetch" "$HOME/.config"
+    mv .stowrc "$TEST_ROOT/stowrc"
+    stow --target="$HOME" .
+    mv "$TEST_ROOT/stowrc" .stowrc
+    [ -L "$HOME/.bashrc.d" ]
+    run -1 dot_doctor
+    [[ $output == *'folded directory  .bashrc.d'* && $output == *'--restow'* ]]
+    stow --restow --target="$HOME" .
+    [ ! -L "$HOME/.bashrc.d" ]
+    [ -L "$HOME/.bashrc.d/20-functions.sh" ]
+    run -0 dot_doctor
+}
+
 @test "maintenance helpers reject extra arguments" {
     for helper in dot dot_check dot_status dot_doctor; do
         run -2 "$helper" extra

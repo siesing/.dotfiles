@@ -38,6 +38,22 @@ dotfiles a high-five:
 
     stow .
 
+## Updating an existing installation
+
+After pulling changes, run the preview from the checkout you installed.
+Restowing removes stale module links and replaces older directory links
+with individual file links.
+
+    stow --simulate --verbose --restow --target="$HOME" .
+
+Inspect the planned removals and back up local files first. If an older
+installation linked all of `~/.bashrc.d` or `~/.config` into the checkout,
+move machine-specific files such as `90-local.sh` out of the checkout
+before restowing. Restore them under the new directories in your home
+afterward. When the preview looks right, apply it and open a new shell.
+
+    stow --restow --target="$HOME" .
+
 ## Give Git your own identity
 
     git config --file ~/.gitconfig.local user.name "Your Name"

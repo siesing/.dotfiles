@@ -96,5 +96,5 @@ bye                        Exit the shell
 dot                        Enter and list the checkout that supplied these helpers
 dot_doctor                 Check installed links and dependencies
 dot_check                  Run repository checks and tests
-dot_status                 Show Git status and simulate Stow against HOME
+dot_status                 Show Git status and preview Stow updates and removals
 dot_help [TOPIC]           List commands or filter by category or name, e.g. dot_help disk
