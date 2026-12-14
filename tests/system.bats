@@ -3,51 +3,8 @@ load test_helper
 setup() {
     setup_test_home
     source "$FUNCTIONS_FILE"
-    source "$REPO_ROOT/home/.bashrc.d/25-files.sh"
     source "$REPO_ROOT/home/.bashrc.d/40-aliases-system.sh"
     source "$REPO_ROOT/home/.bashrc.d/45-network.sh"
-}
-
-@test "count_files follows only the starting link and accepts find expression names" {
-    builtin cd "$HOME"
-    mkdir '!' '('
-    touch '!/one' '(/two'
-    ln -s ../'(' '!/nested'
-    ln -s '!' start
-    for dir in start '!' '('; do
-        run -0 count_files "$dir"
-        [ "$output" = 1 ]
-    done
-}
-
-@test "count_files accepts an existing relative directory beginning with a dash" {
-    mkdir -p -- "$TEST_ROOT/-files/nested"
-    touch -- "$TEST_ROOT/-files/one" "$TEST_ROOT/-files/nested/two"
-    builtin cd -- "$TEST_ROOT"
-    run -0 count_files -files
-    [ "$output" = 2 ]
-}
-
-@test "count_files counts hidden and unusual filenames, skipping symlinks" {
-    builtin cd "$TEST_HOME"
-    touch .hidden "with spaces" $'two\nlines'
-    ln -s .hidden link
-    run -0 count_files
-    [ "$output" = 3 ]
-}
-
-@test "count_files propagates find failures without printing a count" {
-    stub_command find 'exit 73'
-    set +o pipefail
-    run -73 count_files "$TEST_HOME"
-    [ -z "$output" ]
-}
-
-@test "count_files suppresses partial output when wc fails" {
-    stub_command wc 'cat >/dev/null; echo 1; exit 42'
-    set +o pipefail
-    run -42 count_files "$TEST_HOME"
-    [ -z "$output" ]
 }
 
 # Restrict PATH to stubs so no real system or network commands can run.

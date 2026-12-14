@@ -13,6 +13,23 @@ _dotfiles_require_command() {
     return 127
 }
 
+_dotfiles_find_entries() {
+    local dir=$1 caller
+    shift
+    [[ -d $dir ]] || {
+        for caller in "${FUNCNAME[@]}"; do
+            [[ $caller == _dotfiles_* ]] || break
+        done
+        _dotfiles_error "$caller" "'$dir' is not a directory"
+        return 1
+    }
+    # find treats these starting paths as expressions, even after --.
+    case $dir in
+        -* | '!' | '(') dir=./$dir ;;
+    esac
+    command find -H "$dir" "$@"
+}
+
 _dotfiles_list_directory() {
     local tool
     for tool in eza exa; do

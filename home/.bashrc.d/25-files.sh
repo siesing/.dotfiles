@@ -34,21 +34,20 @@ extract() {
     printf 'Extracted to %s\n' "$dest"
 }
 
-_dotfiles_find_entries() {
-    local dir=$1 caller
-    shift
-    [[ -d $dir ]] || {
-        for caller in "${FUNCNAME[@]}"; do
-            [[ $caller == _dotfiles_* ]] || break
-        done
-        _dotfiles_error "$caller" "'$dir' is not a directory"
-        return 1
-    }
-    # find treats these starting paths as expressions, even after --.
-    case $dir in
-        -* | '!' | '(') dir=./$dir ;;
-    esac
-    command find -H "$dir" "$@"
+count_files() {
+    if (($# > 1)); then
+        printf 'Usage: count_files [directory]\n' >&2
+        return 2
+    fi
+    _dotfiles_require_command find count_files || return
+    local count
+    count=$(
+        _dotfiles_find_entries "${1:-.}" -type f -printf '\0' | command wc -c
+        local pipeline_status=("${PIPESTATUS[@]}")
+        ((pipeline_status[0] == 0)) || exit "${pipeline_status[0]}"
+        ((pipeline_status[1] == 0)) || exit "${pipeline_status[1]}"
+    ) || return
+    printf '%s\n' "$count"
 }
 
 _dotfiles_find_name() {

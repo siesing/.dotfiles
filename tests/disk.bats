@@ -3,7 +3,6 @@ load test_helper
 setup() {
     setup_test_home
     source "$FUNCTIONS_FILE"
-    source "$REPO_ROOT/home/.bashrc.d/25-files.sh"
     source "$REPO_ROOT/home/.bashrc.d/35-disk.sh"
     builtin cd "$TEST_HOME"
 }
