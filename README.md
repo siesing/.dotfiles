@@ -70,15 +70,16 @@ new files. Check the preview before applying it.
 
 ## Bash loading order
 
-Interactive Bash reads `~/.alias` if available, then sources readable
+Interactive Bash reads `~/.bash_aliases` and `~/.alias` if available, then sources readable
 `~/.bashrc.d/*.sh` files in lexical order. The two-digit prefixes put
-helpers first, followed by file utilities, aliases and integrations.
+history and completion first, followed by helpers, aliases and integrations.
 Modules numbered 10 through 89 load with alias expansion disabled so
 existing aliases cannot break function definitions. Local overrides
 such as `90-local.sh` use the shell's usual alias settings.
 
 | Module | Purpose |
 | --- | --- |
+| `15-shell.sh` | Append history and load system Bash completion when available |
 | `20-functions.sh` | Shared helpers, navigation, backups and history |
 | `25-files.sh` | Extraction and file searches |
 | `30-aliases-core.sh` | Everyday shortcuts |
@@ -90,6 +91,10 @@ such as `90-local.sh` use the shell's usual alias settings.
 | `80-integrations.sh` | Bash reload |
 | `85-dotfiles.sh` | Diagnosis, checks, status and help |
 | `90-local.sh` | Optional local overrides |
+
+History ignores consecutive duplicates and commands starting with a space.
+Bash keeps 10,000 entries in memory and 20,000 lines on disk. Set overrides in
+`~/.bashrc.d/90-local.sh`.
 
 ## Managing your installation
 
@@ -143,9 +148,10 @@ unless your startup files define them again.
 
 ## Alias and function highlights
 
-- `cd` runs `cl`, which follows physical paths, lists the directory and
-  counts its immediate entries. Bare `cd` lists the current directory.
-  Use `home` to go home or `builtin cd DIR` to skip the listing.
+- `cd` uses the Bash builtin. With no arguments, it goes home.
+- `cl DIR` follows physical paths, lists the directory and counts its
+  immediate entries. Bare `cl` lists the current directory without changing
+  the previous directory. The shortcuts `..`, `...` and `....` use `cl`.
 - `mkcd DIR` creates and enters the literal path, ignoring `CDPATH`.
   `count_files DIR` follows a symlink supplied as the starting directory
   and skips links encountered inside it.

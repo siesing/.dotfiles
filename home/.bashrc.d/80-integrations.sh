@@ -14,7 +14,7 @@ bash_reload() {
     # Check the files before replacing the current shell.
     local file
     "$BASH" -n -- "$HOME/.bashrc" || return
-    for file in "$HOME/.alias" "$HOME"/.bashrc.d/*.sh; do
+    for file in "$HOME/.bash_aliases" "$HOME/.alias" "$HOME"/.bashrc.d/*.sh; do
         [[ -r $file ]] || continue
         "$BASH" -n -- "$file" || return
     done

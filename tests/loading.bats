@@ -57,6 +57,20 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
+@test "interactive shells append history and load available Bash completion once" {
+    cp "$REPO_ROOT/home/.bashrc.d/15-shell.sh" "$HOME/.bashrc.d/"
+    echo 'alias custom_local=true' >"$HOME/.bash_aliases"
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+        alias custom_local && shopt -q histappend && shopt -q expand_aliases || exit 1
+        [[ $HISTCONTROL == ignoreboth && $HISTSIZE == 10000 && $HISTFILESIZE == 20000 ]] || exit 1
+        if [[ -r /usr/share/bash-completion/bash_completion ]]; then
+            declare -p BASH_COMPLETION_VERSINFO && complete -p -D || exit 1
+            complete -p git >/dev/null 2>&1 || _completion_loader git || :
+            complete -p git
+        fi
+    '
+}
+
 @test "local startup runs once after bundled modules" {
     echo 'load_order+=-85' >"$HOME/.bashrc.d/85-last.sh"
     echo 'load_order+=-local' >"$HOME/.bashrc.d/90-local.sh"

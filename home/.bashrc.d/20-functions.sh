@@ -45,7 +45,7 @@ cl() {
     fi
     local dir=${1:-$PWD}
 
-    if ! builtin cd -P -- "$dir"; then
+    if (($#)) && ! builtin cd -P -- "$dir"; then
         if [[ ! -e $dir ]]; then
             _dotfiles_error "cl" "'$dir' does not exist"
         elif [[ ! -d $dir ]]; then

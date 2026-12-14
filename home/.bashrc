@@ -5,6 +5,11 @@
 PS1="\w\n   "
 export -n PS1
 
+if [[ -r $HOME/.bash_aliases ]]; then
+    # shellcheck source=/dev/null
+    source "$HOME/.bash_aliases"
+fi
+
 if [[ -r $HOME/.alias ]]; then
     # shellcheck source=/dev/null
     source "$HOME/.alias"

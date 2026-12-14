@@ -22,7 +22,7 @@ load test_helper
     stow --target="$HOME" home
     local expected=(
         .bashrc .gitconfig .config/fastfetch/config.jsonc
-        .bashrc.d/{20-functions,25-files,30-aliases-core,35-disk}.sh
+        .bashrc.d/{15-shell,20-functions,25-files,30-aliases-core,35-disk}.sh
         .bashrc.d/{40-aliases-system,45-network,50-apt-aliases,60-flatpak-aliases}.sh
         .bashrc.d/{65-git,80-integrations,85-dotfiles}.sh
     )
