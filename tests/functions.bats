@@ -133,6 +133,21 @@ setup() {
     cmp "$src" "$src.bak.2"
 }
 
+@test "bak bypasses local mktemp and rm functions, including during cleanup" {
+    bak_with_local_functions() {
+        mktemp() { return 73; }
+        rm() { return 74; }
+        bak "$@"
+    }
+    touch "$HOME/source"
+    run -0 bak_with_local_functions "$HOME/source"
+    [ -f "$HOME/source.bak" ]
+    stub_command cp 'exit 1'
+    run -1 bak_with_local_functions "$HOME/source"
+    local files=("$HOME"/*)
+    [ "${#files[@]}" -eq 2 ]
+}
+
 @test "bak cleans temporary files on copy and publication failure" {
     touch "$TEST_HOME/source"
     stub_command ln 'echo "link failed" >&2; exit 1'
