@@ -26,6 +26,9 @@ Thumbs.db
 
 # Backup files
 *.bak
+*.bak.[0-9]*
+*.bak.tmp.*
+*.bak.error.*
 *.backup
 *.orig
 
@@ -34,4 +37,6 @@ home/.config/*/session*
 home/.config/*/state*
 home/.config/*/cache*
 home/.bashrc.d/90-local.sh
+/.gitconfig.local
+/home/.gitconfig.local
 /.bashrc.d/90-local.sh

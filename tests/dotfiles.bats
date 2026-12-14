@@ -99,3 +99,14 @@ setup() {
     [ "$PWD" = "$REPO" ]
     grep -qx listing "$TEST_ROOT/output"
 }
+
+@test "dot_status ignores inherited Git and Stow paths only inside the preview" {
+    git -C "$REPO" init -q -b expected
+    git -C "$HOME" init -q -b other
+    unlink "$HOME/.gitconfig"
+    export GIT_DIR="$HOME/.git" GIT_WORK_TREE="$HOME" STOW_DIR="$REPO/scripts"
+    dot_status >"$TEST_ROOT/status" 2>&1
+    grep -q expected "$TEST_ROOT/status"
+    grep -q 'LINK: .gitconfig' "$TEST_ROOT/status"
+    [[ $GIT_DIR == "$HOME/.git" && $GIT_WORK_TREE == "$HOME" && $STOW_DIR == "$REPO/scripts" ]]
+}

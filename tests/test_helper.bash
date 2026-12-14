@@ -18,7 +18,7 @@ setup_test_home() {
     export PATH="$TEST_ROOT/bin:$PATH"
     export HOME="$TEST_HOME"
     export FUNCTIONS_FILE="${FUNCTIONS_FILE:-$REPO_ROOT/home/.bashrc.d/20-functions.sh}"
-    unset BASH_ENV HISTFILE
+    unset BASH_ENV HISTFILE STOW_DIR CDPATH
 }
 
 stub_command() {

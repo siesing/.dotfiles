@@ -65,6 +65,10 @@ new files. Check the preview before applying it.
 
 ## Give Git your own identity
 
+Use `--file ~/.gitconfig.local` for machine-specific settings. Git follows
+the Stow link when writing with `--global`, which can change the tracked
+configuration. Review its diff before committing.
+
     git config --file ~/.gitconfig.local user.name "Your Name"
     git config --file ~/.gitconfig.local user.email "you@example.com"
 
