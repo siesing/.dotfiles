@@ -24,6 +24,16 @@ setup() {
     [ "$(cat -- -name.gz.extracted/-name)" = payload ]
 }
 
+@test "extract ignores tar-like parent directories and intermediate extensions" {
+    mkdir foo.tar.gz.extracted
+    for file in foo.tar.gz.extracted/data.gz notes.tar.old.gz; do
+        printf 'payload' | gzip >"$file"
+        run -0 extract "$file"
+        name=${file##*/}
+        [ "$(cat "$file.extracted/${name%.*}")" = payload ]
+    done
+}
+
 @test "extract refuses archive traversal and leaves existing files alone" {
     echo 'payload' >member
     tar -cf unsafe.tar --transform='s|^member$|../outside|' member

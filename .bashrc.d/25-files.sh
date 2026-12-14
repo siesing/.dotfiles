@@ -10,8 +10,10 @@ extract() {
         _dotfiles_error extract "cannot read archive '$src'"
         return 1
     }
-    case ${src,,} in
-        *.tar | *.tar.* | *.tgz | *.tbz | *.tbz2 | *.txz | *.tzst) tool=tar ;;
+    name=${src##*/}
+    case ${name,,} in
+        *.tar | *.tar.gz | *.tar.bz2 | *.tar.xz | *.tar.zst | *.tar.lz | *.tar.lzma | *.tar.z | \
+            *.tgz | *.tbz | *.tbz2 | *.txz | *.tzst) tool=tar ;;
         *.gz) tool=gzip ;;
         *.bz2) tool=bzip2 ;;
         *.xz) tool=xz ;;
@@ -23,7 +25,6 @@ extract() {
         tar) command tar --force-local --no-same-owner --no-same-permissions -xf "$src" -C "$dest" ;;
         bsdtar) command bsdtar --no-same-owner --no-same-permissions -xf "$src" -C "$dest" ;;
         *)
-            name=${src##*/}
             command "$tool" -dc <"$src" >"$dest/${name%.*}"
             ;;
     esac || {

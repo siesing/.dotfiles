@@ -46,7 +46,7 @@ port_info PORT             Show listeners on a local port, e.g. port_info 5173
 wg_up [INTERFACE]          Start WireGuard (default wg0)
 wg_down [INTERFACE]        Stop WireGuard (default wg0)
 wg_status [INTERFACE]      Inspect WireGuard (default wg0)
-wget URL                   Resume a download
+wgetc URL                  Resume an interrupted download of the same file
 
 [system]
 boot_time                  Show boot time and the ten slowest units to activate
@@ -96,5 +96,5 @@ bye                        Exit the shell
 dot                        Enter and list the checkout that supplied these helpers
 dot_doctor                 Check installed links and dependencies
 dot_check                  Run repository checks and tests
-dot_status                 Show Git status and simulate Stow against HOME
+dot_status                 Show Git status and preview Stow updates and removals
 dot_help [TOPIC]           List commands or filter by category or name, e.g. dot_help disk

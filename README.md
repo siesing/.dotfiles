@@ -38,6 +38,22 @@ dotfiles a high-five:
 
     stow .
 
+## Updating an existing installation
+
+After pulling changes, run the preview from the checkout you installed.
+Restowing removes stale module links and replaces older directory links
+with individual file links.
+
+    stow --simulate --verbose --restow --target="$HOME" .
+
+Inspect the planned removals and back up local files first. If an older
+installation linked all of `~/.bashrc.d` or `~/.config` into the checkout,
+move machine-specific files such as `90-local.sh` out of the checkout
+before restowing. Restore them under the new directories in your home
+afterward. When the preview looks right, apply it and open a new shell.
+
+    stow --restow --target="$HOME" .
+
 ## Give Git your own identity
 
     git config --file ~/.gitconfig.local user.name "Your Name"
@@ -48,8 +64,9 @@ dotfiles a high-five:
 Interactive Bash reads `~/.alias` if available, then sources readable
 `~/.bashrc.d/*.sh` files in lexical order. The two-digit prefixes put
 environment setup first, followed by helpers, aliases and integrations.
-After pulling new modules, preview and rerun Stow as shown above, then
-open a new Bash session. Stow links each module individually.
+Modules numbered 10 through 89 load with alias expansion disabled so
+existing aliases cannot break function definitions. Local overrides
+such as `90-local.sh` use the shell's usual alias settings.
 
 | Module | Purpose |
 | --- | --- |
@@ -102,9 +119,9 @@ unless your startup files define them again.
 | `disk_free` | Show filesystem usage excluding tmpfs and devtmpfs. |
 | `dir_size ~/.cache ~/Downloads` | Show total space used by each path. |
 | `disks` | Show disks, partitions, filesystem types and mount points. |
-| `disk_usage ~` | Show space used by immediate entries, including hidden ones, largest first. |
+| `disk_usage ~` | Show all immediate entries, largest first. Each hard link counts the shared space again. |
 | `largest_files ~/Downloads 5` | Find the largest regular files recursively by logical size. Defaults to 10. |
-| `http_status https://example.com` | Follow HTTP(S) redirects and show final URL, status, redirect count and timing. |
+| `http_status https://example.com` | Ignore curl's startup configuration, follow HTTP(S) redirects and show final URL, status, redirect count and timing. |
 | `network_info` | Show local addresses, default routes, DNS and WireGuard interfaces. Queries ipinfo.io for your public IP. |
 | `local_ips` | Show addresses on active network interfaces. |
 | `port_info 5173` | List local TCP and UDP listeners and visible process details. |
@@ -121,11 +138,16 @@ unless your startup files define them again.
 - `cd` runs `cl`, which follows physical paths, lists the directory and
   counts its immediate entries. Bare `cd` lists the current directory.
   Use `home` to go home or `builtin cd DIR` to skip the listing.
-- `mkcd DIR` creates and enters a directory. `count_files DIR` counts
-  regular files recursively, including hidden files.
+- `mkcd DIR` creates and enters the literal path, ignoring `CDPATH`.
+  `count_files DIR` follows a symlink supplied as the starting directory
+  and skips links encountered inside it.
 - `bak FILE` rejects symbolic links by default. With `bak --follow ~/.bashrc`,
   the backup contains the target file's contents and is saved beside the
   link as `~/.bashrc.bak`. Existing copies are preserved with numbered suffixes.
+  The copy reads from an open file descriptor via Linux `/proc/self/fd`.
+  Wait for writers to finish if you need a consistent snapshot.
+- `wget` uses its normal download behavior. Use `wgetc URL` only when
+  resuming a partial copy of the same, unchanged remote file.
 - `ch TEXT` searches history for literal text.
 - `public_ip` queries ipinfo.io, `open_ports` runs `ss`, and `wg_up` and
   `wg_down` use sudo to manage WireGuard (default interface `wg0`).

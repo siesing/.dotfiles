@@ -10,6 +10,7 @@ setup() {
         [[ -e $REPO_ROOT/$module ]] || continue
         ln -s -- "$REPO_ROOT/$module" "$HOME/$module"
     done < <(git -C "$REPO_ROOT" ls-files -z --cached --others --exclude-standard -- '.bashrc.d/*.sh')
+    wait "$!"
 }
 
 @test "interactive startup provides the expected aliases without shadowing generic commands" {
@@ -42,6 +43,15 @@ setup() {
         [[ ${BASH_ALIASES[aupgradable]} == "apt list --upgradable" ]]
     '
     [ "$status" -eq 0 ]
+}
+
+@test "wget resumes only when invoked through wgetc" {
+    stub_command wget 'printf "args %s\n" "$*"'
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        wget example.test/file
+        wgetc example.test/file
+    '
+    [[ $output == *$'args example.test/file\nargs -c example.test/file' ]]
 }
 
 @test "cd lists the current directory by default and dot shortcuts ascend one to three levels" {

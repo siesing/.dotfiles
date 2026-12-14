@@ -93,6 +93,35 @@ setup() {
     [ "${#files[@]}" -eq 2 ]
 }
 
+@test "bak rejects a different file substituted between stat and open" {
+    echo original >"$HOME/source"
+    echo other >"$HOME/other"
+    export REAL_STAT="$(type -P stat)"
+    stub_command stat '
+        "$REAL_STAT" "$@" || exit
+        if [[ ${!#} == "$HOME/source" ]]; then
+            mv "$HOME/source" "$HOME/moved"
+            ln -s other "$HOME/source"
+        fi'
+    run -1 bak "$HOME/source"
+    [[ $output == *"source changed"* ]]
+    [ ! -e "$HOME/source.bak" ]
+}
+
+@test "bak copies the validated file even if its path becomes a symlink before cp" {
+    echo original >"$HOME/source"
+    echo other >"$HOME/other"
+    export REAL_CP="$(type -P cp)"
+    stub_command cp '
+        mv "$HOME/source" "$HOME/moved"
+        ln -s other "$HOME/source"
+        exec "$REAL_CP" "$@"'
+    run -0 bak "$HOME/source"
+    [ -L "$HOME/source" ]
+    [ ! -L "$HOME/source.bak" ]
+    [ "$(cat "$HOME/source.bak")" = original ]
+}
+
 @test "bak skips dangling symlink and directory destinations" {
     local src="$TEST_HOME/source"
     printf 'payload\n' >"$src"
@@ -122,6 +151,17 @@ setup() {
 @test "mkcd creates parents and enters the requested directory" {
     run -0 bash -c 'source "$FUNCTIONS_FILE" && mkcd "$TEST_ROOT/new dir/sub" && pwd'
     [ "$output" = "$TEST_ROOT/new dir/sub" ]
+}
+
+@test "mkcd uses the literal directory even with CDPATH or a single dash" {
+    mkdir "$TEST_ROOT/project"
+    builtin cd "$HOME"
+    CDPATH="$TEST_ROOT"
+    mkcd project
+    [ "$PWD" = "$HOME/project" ]
+    mkcd -
+    [ "$PWD" = "$HOME/project/-" ]
+    run -2 mkcd ""
 }
 
 @test "mkcd stops after the first error" {

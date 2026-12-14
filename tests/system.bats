@@ -3,8 +3,21 @@ load test_helper
 setup() {
     setup_test_home
     source "$FUNCTIONS_FILE"
+    source "$REPO_ROOT/.bashrc.d/25-files.sh"
     source "$REPO_ROOT/.bashrc.d/40-aliases-system.sh"
     source "$REPO_ROOT/.bashrc.d/45-network.sh"
+}
+
+@test "count_files follows only the starting link and accepts find expression names" {
+    builtin cd "$HOME"
+    mkdir '!' '('
+    touch '!/one' '(/two'
+    ln -s ../'(' '!/nested'
+    ln -s '!' start
+    for dir in start '!' '('; do
+        run -0 count_files "$dir"
+        [ "$output" = 1 ]
+    done
 }
 
 @test "count_files accepts an existing relative directory beginning with a dash" {

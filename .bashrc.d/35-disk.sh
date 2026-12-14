@@ -26,7 +26,7 @@ _dotfiles_disk_usage() (
     }
     set -o pipefail
     # du prints the parent total last. Only show its immediate children.
-    command du -H -a -B1 -0 --max-depth=1 -- "$dir" |
+    command du -H -a --count-links -B1 -0 --max-depth=1 -- "$dir" |
         command sed -z '$d' | command sort -znr | _dotfiles_print_sizes
 )
 

@@ -9,6 +9,8 @@ setup() {
 @test "http_status restricts protocols, follows redirects and passes a single literal URL" {
     stub_command curl 'printf "%s\n" "$@"; exit 28'
     PATH="$TEST_ROOT/bin" run -28 http_status 'https://example.test/a[1]?q=two words'
+    # curl only skips the default configuration when --disable comes first.
+    [ "${lines[0]}" = --disable ]
     [[ $output == *$'--location\n--globoff\n--proto\n=http,https'* ]]
     [[ $output == *$'--max-time\n20\n--output\n/dev/null'* ]]
     [[ $output == *'%{http_code}'*'%{url_effective}'*'%{time_total}'*'%{num_redirects}'* ]]
