@@ -1,4 +1,10 @@
 # shellcheck shell=bash
+# Non-interactive SSH shells also need user-installed commands.
+case ":${PATH-}:" in
+    *":$HOME/.local/bin:"*) ;;
+    *) export PATH="$HOME/.local/bin${PATH:+:$PATH}" ;;
+esac
+
 [[ $- != *i* ]] && return
 
 # The prompt icons require a Nerd Font.
