@@ -127,6 +127,18 @@ bak() (
         return 1
     fi
 
+    # Pin the source before creating any temporary files. By default stat
+    # inspects the link itself, so a substituted symlink cannot match the fd.
+    local source_fd identity stat_mode=-c
+    [[ $follow == false ]] || stat_mode=-Lc
+    identity=$(command stat "$stat_mode" '%d:%i' -- "$src") || return
+    exec {source_fd}<"$src" || return
+    local opened=/proc/self/fd/$source_fd
+    if [[ ! -f $opened || $(command stat -Lc '%d:%i' -- "$opened") != "$identity" ]]; then
+        _dotfiles_error bak "source changed before backup"
+        return 1
+    fi
+
     local base=$src.bak tmp error_file
     umask 077
     tmp=$(mktemp -- "${base}.tmp.XXXXXX") || return 1
@@ -136,7 +148,7 @@ bak() (
     fi
     trap 'rm -f -- "$tmp" "$error_file"' EXIT INT TERM
 
-    if ! command cp --preserve=all --dereference -- "$src" "$tmp"; then
+    if ! command cp --preserve=all --dereference -- "$opened" "$tmp"; then
         _dotfiles_error bak "copy failed"
         return 1
     fi

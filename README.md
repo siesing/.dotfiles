@@ -126,6 +126,8 @@ unless your startup files define them again.
 - `bak FILE` rejects symbolic links by default. With `bak --follow ~/.bashrc`,
   the backup contains the target file's contents and is saved beside the
   link as `~/.bashrc.bak`. Existing copies are preserved with numbered suffixes.
+  The copy reads from an open file descriptor via Linux `/proc/self/fd`.
+  Wait for writers to finish if you need a consistent snapshot.
 - `ch TEXT` searches history for literal text.
 - `public_ip` queries ipinfo.io, `open_ports` runs `ss`, and `wg_up` and
   `wg_down` use sudo to manage WireGuard (default interface `wg0`).
