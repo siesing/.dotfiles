@@ -11,10 +11,9 @@ setup() {
 }
 
 @test "interactive startup reads .alias before .sh modules in lexical order" {
-    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         [[ $load_order == alias-10-20 ]]
     '
-    [ "$status" -eq 0 ]
 }
 
 @test "aliases cannot break module definitions and still expand in local overrides" {
@@ -37,24 +36,21 @@ setup() {
 @test "local overrides take precedence over earlier modules" {
     printf '%s\n' 'alias example=default' >"$HOME/.bashrc.d/30-default.sh"
     printf '%s\n' 'alias example=local' >"$HOME/.bashrc.d/90-local.sh"
-    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         [[ ${BASH_ALIASES[example]} == local ]]
     '
-    [ "$status" -eq 0 ]
 }
 
 @test "loader does not leak its loop variable" {
-    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '! declare -p _dotfiles_rc_file'
-    [ "$status" -eq 0 ]
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '! declare -p _dotfiles_rc_file'
 }
 
 @test "non-interactive shells skip the prompt, aliases and modules" {
-    run bash --noprofile --norc -c '
+    run -0 bash --noprofile --norc -c '
         PS1=unchanged
         source "$REPO_ROOT/home/.bashrc" || exit 1
         [[ $PS1 == unchanged && ! -v load_order ]]
     '
-    [ "$status" -eq 0 ]
 }
 
 @test "interactive shells append history and load available Bash completion once" {

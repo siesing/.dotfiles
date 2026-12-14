@@ -14,7 +14,7 @@ setup() {
 }
 
 @test "interactive startup provides the expected aliases without shadowing generic commands" {
-    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         [[ ${BASH_ALIASES[lns]} == "ln -s --" ]] || exit 1
         [[ ${BASH_ALIASES[finfo]} == "flatpak info" ]] || exit 1
         for action in update upgrade install remove autoremove search info list clean upgradable; do
@@ -26,11 +26,10 @@ setup() {
             ! alias "$name" >/dev/null 2>&1 || exit 1
         done
     '
-    [ "$status" -eq 0 ]
 }
 
 @test "Debian and Ubuntu shortcuts map to the expected APT commands" {
-    run bash --noprofile --norc -c '
+    run -0 bash --noprofile --norc -c '
         source "$HOME/.bashrc.d/50-apt-aliases.sh" || exit 1
         [[ ${#BASH_ALIASES[@]} == 10 ]] || exit 1
         for action in update upgrade install remove autoremove clean; do
@@ -41,7 +40,6 @@ setup() {
         [[ ${BASH_ALIASES[alist]} == "apt list --installed" ]] || exit 1
         [[ ${BASH_ALIASES[aupgradable]} == "apt list --upgradable" ]]
     '
-    [ "$status" -eq 0 ]
 }
 
 @test "wget resumes only when invoked through wgetc" {
@@ -66,25 +64,23 @@ setup() {
 @test "dot shortcuts ascend one to three levels and list the destination" {
     stub_command eza ':'
     mkdir -p -- "$TEST_ROOT/a/b/c/d/e/f"
-    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         cd "$TEST_ROOT/a/b/c/d/e/f" >/dev/null || exit 1
         .. && [[ $PWD == "$TEST_ROOT/a/b/c/d/e" ]] || exit 1
         ... && [[ $PWD == "$TEST_ROOT/a/b/c" ]] || exit 1
         .... && [[ $PWD == "$TEST_ROOT" ]]
     '
-    [ "$status" -eq 0 ]
     [[ "$output" == *"(1 dir(s), 0 file(s))"* ]]
 }
 
 @test "interactive startup exposes system helper functions" {
-    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         for helper in count_files public_ip open_ports services_active \
             services_all services_running wg_up wg_down system_reboot \
             system_shutdown; do
             declare -F "$helper" >/dev/null || exit 1
         done
     '
-    [ "$status" -eq 0 ]
 }
 
 @test "dot_help covers every bundled alias and public function" {

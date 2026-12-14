@@ -7,10 +7,8 @@ setup() {
 }
 
 @test "tracked git config includes identity from the local config" {
-    run git config --file "$REPO_ROOT/home/.gitconfig" \
+    run -0 git config --file "$REPO_ROOT/home/.gitconfig" \
         --includes --get-regexp '^user\.(name|email)$'
-
-    [ "$status" -eq 0 ]
     [ "$output" = $'user.name Test User\nuser.email test@example.invalid' ]
 }
 
