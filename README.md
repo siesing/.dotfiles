@@ -105,7 +105,7 @@ unless your startup files define them again.
 | `disks` | Show disks, partitions, filesystem types and mount points. |
 | `disk_usage ~` | Show all immediate entries, largest first. Each hard link counts the shared space again. |
 | `largest_files ~/Downloads 5` | Find the largest regular files recursively by logical size. Defaults to 10. |
-| `http_status https://example.com` | Follow HTTP(S) redirects and show final URL, status, redirect count and timing. |
+| `http_status https://example.com` | Ignore curl's startup configuration, follow HTTP(S) redirects and show final URL, status, redirect count and timing. |
 | `network_info` | Show local addresses, default routes, DNS and WireGuard interfaces. Queries ipinfo.io for your public IP. |
 | `local_ips` | Show addresses on active network interfaces. |
 | `port_info 5173` | List local TCP and UDP listeners and visible process details. |
@@ -130,6 +130,8 @@ unless your startup files define them again.
   link as `~/.bashrc.bak`. Existing copies are preserved with numbered suffixes.
   The copy reads from an open file descriptor via Linux `/proc/self/fd`.
   Wait for writers to finish if you need a consistent snapshot.
+- `wget` uses its normal download behavior. Use `wgetc URL` only when
+  resuming a partial copy of the same, unchanged remote file.
 - `ch TEXT` searches history for literal text.
 - `public_ip` queries ipinfo.io, `open_ports` runs `ss`, and `wg_up` and
   `wg_down` use sudo to manage WireGuard (default interface `wg0`).

@@ -46,7 +46,7 @@ port_info PORT             Show listeners on a local port, e.g. port_info 5173
 wg_up [INTERFACE]          Start WireGuard (default wg0)
 wg_down [INTERFACE]        Stop WireGuard (default wg0)
 wg_status [INTERFACE]      Inspect WireGuard (default wg0)
-wget URL                   Resume a download
+wgetc URL                  Resume an interrupted download of the same file
 
 [system]
 boot_time                  Show boot time and the ten slowest units to activate

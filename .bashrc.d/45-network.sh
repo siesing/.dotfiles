@@ -19,7 +19,7 @@ http_status() {
     fi
     _dotfiles_require_command curl http_status || return
     # HTTP errors are results too. Keep curl's exit status for transport errors.
-    command curl --silent --show-error --location --globoff --proto '=http,https' \
+    command curl --disable --silent --show-error --location --globoff --proto '=http,https' \
         --connect-timeout 5 --max-time 20 --output /dev/null \
         --write-out 'Status: %{http_code}\nURL: %{url_effective}\nTime: %{time_total}s\nRedirects: %{num_redirects}\n' \
         -- "$1"
