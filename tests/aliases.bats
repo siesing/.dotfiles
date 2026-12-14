@@ -13,6 +13,16 @@ setup() {
     wait "$!"
 }
 
+@test "each bundled module preserves shell options, IFS and umask" {
+    for module in "$HOME"/.bashrc.d/*.sh; do
+        assert_source_preserves_state "$module"
+    done
+}
+
+@test "interactive startup preserves shell options, IFS and umask" {
+    assert_source_preserves_state "$REPO_ROOT/home/.bashrc" -i
+}
+
 @test "interactive startup provides the expected aliases without shadowing generic commands" {
     run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         [[ ${BASH_ALIASES[lns]} == "ln -s --" ]] || exit 1

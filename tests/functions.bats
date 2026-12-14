@@ -226,10 +226,6 @@ setup() {
     [[ "$output" == *"grep failed"* ]]
 }
 
-@test "sourcing helpers preserves options IFS and umask" {
-    assert_source_preserves_state "$FUNCTIONS_FILE"
-}
-
 @test "up follows physical parents and lists the destination only once" {
     mkdir -p "$TEST_HOME/one/two/three"
     ln -s one/two/three "$TEST_HOME/link"
