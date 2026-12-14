@@ -16,7 +16,7 @@ shell_files=()
 while IFS= read -r -d '' file; do
     # The index still lists unstaged deletions.
     [[ -e $file || -L $file ]] || continue
-    bash -n "$file"
+    bash -n -- "$file"
     shell_files+=("$file")
 done < <(
     git ls-files -z --cached --others --exclude-standard -- \
@@ -24,9 +24,9 @@ done < <(
 )
 # A failed process substitution does not affect the loop's exit status.
 wait "$!"
-shellcheck -s bash "${shell_files[@]}"
-shfmt -ln bash -d -i 4 -ci "${shell_files[@]}"
-shfmt -ln bats -d -i 4 -ci tests/*.bats
+shellcheck -s bash -- "${shell_files[@]}"
+shfmt -ln bash -d -i 4 -ci -- "${shell_files[@]}"
+shfmt -ln bats -d -i 4 -ci -- tests/*.bats
 bats tests
 git config --file home/.gitconfig --list >/dev/null
 fastfetch -c home/.config/fastfetch/config.jsonc >/dev/null
