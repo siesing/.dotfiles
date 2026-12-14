@@ -13,7 +13,9 @@ jobs:
       - name: Install verification tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends bash-completion bats ca-certificates fastfetch git gzip shellcheck shfmt stow tar
+          apt-get install -y --no-install-recommends \
+            bash-completion bats bzip2 ca-certificates fastfetch git gzip \
+            libarchive-tools ripgrep shellcheck shfmt stow tar xz-utils
       - uses: actions/checkout@v4
         with:
           persist-credentials: false

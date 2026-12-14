@@ -215,6 +215,9 @@ the package. Additional
 
     ./scripts/check
 
+CI also installs `ripgrep`, `libarchive-tools`, `bzip2` and `xz-utils` to test
+search and extraction with the real tools. They remain optional locally.
+
 ## Uninstall
 
     stow --dir="$PWD" --simulate --delete --verbose --target="$HOME" home
