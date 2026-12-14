@@ -57,13 +57,10 @@ setup() {
     [ "$status" -eq 0 ]
 }
 
-@test "NVM loads from the configured directory before completion" {
-    mkdir -p "$NVM_DIR"
-    printf '%s\n' 'load_order+=-nvm' 'nvm_test() { cd "$HOME"; }' >"$NVM_DIR/nvm.sh"
-    printf '%s\n' 'load_order+=-completion' >"$NVM_DIR/bash_completion"
-    cp "$REPO_ROOT"/.bashrc.d/{10-environment,30-aliases-core,75-development,80-integrations}.sh "$HOME/.bashrc.d/"
-    run bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
-        [[ $load_order == alias-10-20-nvm-completion ]] && shopt -q expand_aliases && nvm_test
+@test "local startup runs once after bundled modules" {
+    echo 'load_order+=-85' >"$HOME/.bashrc.d/85-last.sh"
+    echo 'load_order+=-local' >"$HOME/.bashrc.d/90-local.sh"
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/.bashrc" -ic '
+        [[ $load_order == alias-10-20-85-local ]]
     '
-    [ "$status" -eq 0 ]
 }

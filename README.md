@@ -19,7 +19,7 @@ Git configuration.
 - Verification uses Bats 1.5 or later, ShellCheck, shfmt with Bats support,
   and Fastfetch.
 - Optional commands use rsync, curl, iproute2, systemd, sudo, wireguard-tools,
-  Flatpak, lsblk (util-linux), NVM, eza or exa.
+  Flatpak, lsblk (util-linux), eza or exa.
 - File searches use GNU find and either ripgrep or GNU grep. Archive
   extraction uses GNU tar and the corresponding compression tools (gzip,
   bzip2, xz or zstd). Install `libarchive-tools` for `bsdtar` to read ZIP,
@@ -63,14 +63,13 @@ afterward. When the preview looks right, apply it and open a new shell.
 
 Interactive Bash reads `~/.alias` if available, then sources readable
 `~/.bashrc.d/*.sh` files in lexical order. The two-digit prefixes put
-environment setup first, followed by helpers, aliases and integrations.
+helpers first, followed by file utilities, aliases and integrations.
 Modules numbered 10 through 89 load with alias expansion disabled so
 existing aliases cannot break function definitions. Local overrides
 such as `90-local.sh` use the shell's usual alias settings.
 
 | Module | Purpose |
 | --- | --- |
-| `10-environment.sh` | Environment variables |
 | `20-functions.sh` | Shared helpers, navigation, backups and history |
 | `25-files.sh` | Extraction and file searches |
 | `30-aliases-core.sh` | Everyday shortcuts |
@@ -79,7 +78,7 @@ such as `90-local.sh` use the shell's usual alias settings.
 | `45-network.sh` | Addresses, ports and WireGuard |
 | `50-apt-aliases.sh`, `60-flatpak-aliases.sh` | Package shortcuts |
 | `65-git.sh` | Git reporting for dot_status |
-| `75-development.sh`, `80-integrations.sh` | NVM, shell completion and Bash reload |
+| `80-integrations.sh` | Bash reload |
 | `85-dotfiles.sh` | Diagnosis, checks, status and help |
 | `90-local.sh` | Optional local overrides |
 
@@ -188,8 +187,9 @@ for Debian and Ubuntu. For example, `ainstall git` runs `sudo apt install git`.
 
 ## Machine-local overrides
 
-Put local settings in `~/.bashrc.d/90-local.sh`. The repository ignores
-this file in Git. It loads after all bundled modules. Any additional
+Put local settings and development tool initialization in `~/.bashrc.d/90-local.sh` outside the checkout.
+The local file loads after all bundled modules. Stow skips any copy inside
+the package. Additional
 `.sh` files that sort later can override it.
 
 ## Check everything
@@ -204,6 +204,6 @@ this file in Git. It loads after all bundled modules. Any additional
 ## Troubleshooting
 
 Start with `./scripts/check` and read the first failure. Optional tools
-are guarded, so missing NVM or Flatpak must not break startup.
+are guarded, so missing Flatpak must not break startup.
 
 Ready for a joyride? Buckle up and open a new terminal! :tada:

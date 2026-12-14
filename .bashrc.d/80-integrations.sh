@@ -1,8 +1,5 @@
 # shellcheck shell=bash
 
-# shellcheck source=/dev/null
-[[ -s $NVM_DIR/bash_completion ]] && source "$NVM_DIR/bash_completion"
-
 bash_reload() {
     (($# == 0)) || return 2
     if [[ $- != *i* || $BASH_SUBSHELL != 0 ]]; then

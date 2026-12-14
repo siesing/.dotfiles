@@ -20,7 +20,7 @@ load test_helper
     run stow --target="$TEST_HOME" .
     [ "$status" -eq 0 ]
 
-    for path in .bashrc .gitconfig .bashrc.d/10-environment.sh \
+    for path in .bashrc .gitconfig .bashrc.d/20-functions.sh \
         .bashrc.d/50-apt-aliases.sh .config/fastfetch/config.jsonc; do
         [ -L "$TEST_HOME/$path" ]
         [ "$TEST_HOME/$path" -ef "$REPO_ROOT/$path" ]

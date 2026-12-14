@@ -47,7 +47,7 @@ dot_doctor() (
     _dotfiles_check_tools bats shellcheck shfmt fastfetch || result=1
     printf '\nOptional tools\n'
     _dotfiles_check_tools rsync tar lsblk curl ip ss systemctl systemd-analyze journalctl sudo wg wg-quick \
-        flatpak nvm eza exa rg bsdtar gzip bzip2 xz zstd || :
+        flatpak eza exa rg bsdtar gzip bzip2 xz zstd || :
 
     printf '\nStow links in %s\n' "$HOME"
     for path in .bashrc.d .config .config/fastfetch; do
