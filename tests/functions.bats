@@ -153,6 +153,17 @@ setup() {
     [ "$output" = "$TEST_ROOT/new dir/sub" ]
 }
 
+@test "mkcd uses the literal directory even with CDPATH or a single dash" {
+    mkdir "$TEST_ROOT/project"
+    builtin cd "$HOME"
+    CDPATH="$TEST_ROOT"
+    mkcd project
+    [ "$PWD" = "$HOME/project" ]
+    mkcd -
+    [ "$PWD" = "$HOME/project/-" ]
+    run -2 mkcd ""
+}
+
 @test "mkcd stops after the first error" {
     touch "$TEST_ROOT/existing"
     run -1 mkcd "$TEST_ROOT/existing"

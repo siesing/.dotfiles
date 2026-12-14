@@ -6,17 +6,9 @@ count_files() {
         return 2
     fi
     _dotfiles_require_command find count_files || return
-    local dir=${1:-.}
-    [[ -d $dir ]] || {
-        _dotfiles_error count_files "'$dir' is not a directory"
-        return 1
-    }
-    if [[ $dir == -* ]]; then
-        dir=./$dir
-    fi
     local count
     count=$(
-        command find "$dir" -type f -printf '\0' | command wc -c
+        _dotfiles_find_entries "${1:-.}" -type f -printf '\0' | command wc -c
         local pipeline_status=("${PIPESTATUS[@]}")
         ((pipeline_status[0] == 0)) || exit "${pipeline_status[0]}"
         ((pipeline_status[1] == 0)) || exit "${pipeline_status[1]}"

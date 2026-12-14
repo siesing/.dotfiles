@@ -18,6 +18,14 @@ setup() {
     [[ ${lines[1]} == *./.hidden ]]
 }
 
+@test "disk_usage lists every hard link" {
+    echo data >first
+    ln first second
+    run -0 "${BASH_ALIASES[disk_usage]}"
+    [ "${#lines[@]}" = 2 ]
+    [[ $output == *./first* && $output == *./second* ]]
+}
+
 @test "largest_files ranks logical file sizes and safely prints unusual filenames" {
     mkdir -- -dir
     truncate -s 1024 -- -dir/one

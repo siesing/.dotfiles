@@ -76,11 +76,13 @@ up() {
 }
 
 mkcd() {
-    if (($# != 1)); then
+    if (($# != 1)) || [[ -z $1 ]]; then
         printf 'Usage: mkcd <directory>\n' >&2
         return 2
     fi
     local dir=$1
+    # Avoid CDPATH lookup and cd's special meaning for a lone dash.
+    [[ $dir == /* ]] || dir=./$dir
 
     if [[ -e $dir && ! -d $dir ]]; then
         _dotfiles_error mkcd "'$dir' exists and is not a directory"

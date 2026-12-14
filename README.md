@@ -102,7 +102,7 @@ unless your startup files define them again.
 | `disk_free` | Show filesystem usage excluding tmpfs and devtmpfs. |
 | `dir_size ~/.cache ~/Downloads` | Show total space used by each path. |
 | `disks` | Show disks, partitions, filesystem types and mount points. |
-| `disk_usage ~` | Show space used by immediate entries, including hidden ones, largest first. |
+| `disk_usage ~` | Show all immediate entries, largest first. Each hard link counts the shared space again. |
 | `largest_files ~/Downloads 5` | Find the largest regular files recursively by logical size. Defaults to 10. |
 | `http_status https://example.com` | Follow HTTP(S) redirects and show final URL, status, redirect count and timing. |
 | `network_info` | Show local addresses, default routes, DNS and WireGuard interfaces. Queries ipinfo.io for your public IP. |
@@ -121,8 +121,9 @@ unless your startup files define them again.
 - `cd` runs `cl`, which follows physical paths, lists the directory and
   counts its immediate entries. Bare `cd` lists the current directory.
   Use `home` to go home or `builtin cd DIR` to skip the listing.
-- `mkcd DIR` creates and enters a directory. `count_files DIR` counts
-  regular files recursively, including hidden files.
+- `mkcd DIR` creates and enters the literal path, ignoring `CDPATH`.
+  `count_files DIR` follows a symlink supplied as the starting directory
+  and skips links encountered inside it.
 - `bak FILE` rejects symbolic links by default. With `bak --follow ~/.bashrc`,
   the backup contains the target file's contents and is saved beside the
   link as `~/.bashrc.bak`. Existing copies are preserved with numbered suffixes.
