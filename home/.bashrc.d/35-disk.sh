@@ -1,7 +1,6 @@
 # shellcheck shell=bash
 
 alias disk_free='df -hT -x tmpfs -x devtmpfs'
-alias disk_usage='_dotfiles_disk_usage'
 alias dir_size='du -sh --'
 alias disks='lsblk -o NAME,SIZE,FSTYPE,TYPE,MOUNTPOINTS,MODEL'
 
@@ -14,7 +13,9 @@ _dotfiles_print_sizes() {
         done
 }
 
-_dotfiles_disk_usage() (
+# Keep earlier aliases from shadowing the bundled command.
+unalias disk_usage 2>/dev/null || :
+disk_usage() (
     if (($# > 1)); then
         printf 'Usage: disk_usage [directory]\n' >&2
         return 2

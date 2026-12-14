@@ -11,7 +11,7 @@ setup() {
     mkdir nested
     dd if=/dev/zero of=nested/child bs=1024 count=32 status=none
     touch .hidden
-    run -0 "${BASH_ALIASES[disk_usage]}"
+    run -0 disk_usage
     [ "${#lines[@]}" = 2 ]
     [[ ${lines[0]} == *./nested ]]
     [[ ${lines[1]} == *./.hidden ]]
@@ -20,7 +20,7 @@ setup() {
 @test "disk_usage lists every hard link" {
     echo data >first
     ln first second
-    run -0 "${BASH_ALIASES[disk_usage]}"
+    run -0 disk_usage
     [ "${#lines[@]}" = 2 ]
     [[ $output == *./first* && $output == *./second* ]]
 }
@@ -38,12 +38,12 @@ setup() {
 }
 
 @test "disk helpers reject invalid input and preserve traversal errors" {
-    run -2 "${BASH_ALIASES[disk_usage]}" . extra
+    run -2 disk_usage . extra
     run -2 largest_files . 0
     run -2 largest_files . -1
-    run -1 "${BASH_ALIASES[disk_usage]}" missing
+    run -1 disk_usage missing
     stub_command find 'exit 73'
     stub_command du 'exit 42'
     run -73 largest_files
-    run -42 "${BASH_ALIASES[disk_usage]}"
+    run -42 disk_usage
 }

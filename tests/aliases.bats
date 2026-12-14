@@ -125,6 +125,17 @@ setup() {
     [[ $output == *$'flatpak list --app\nflatpak remote-ls --updates\nflatpak ps'* ]]
 }
 
+@test "disk_usage replaces earlier aliases and allows later local overrides" {
+    echo "alias disk_usage=old" >"$HOME/.alias"
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+        [[ $(type -t disk_usage) == function ]]
+    '
+    echo "alias disk_usage=local_override" >"$HOME/.bashrc.d/90-local.sh"
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+        [[ ${BASH_ALIASES[disk_usage]} == local_override ]]
+    '
+}
+
 @test "disk aliases report storage and forward paths with spaces" {
     for tool in df lsblk du; do
         stub_command "$tool" 'printf "%s" "${0##*/}"; printf " <%s>" "$@"; echo'
