@@ -20,7 +20,7 @@ while IFS= read -r -d '' file; do
     shell_files+=("$file")
 done < <(
     git ls-files -z --cached --others --exclude-standard -- \
-        .bashrc scripts/check '*.sh' '*.sh.example' '*.bash'
+        home/.bashrc scripts/check '*.sh' '*.sh.example' '*.bash'
 )
 # A failed process substitution does not affect the loop's exit status.
 wait "$!"
@@ -28,5 +28,5 @@ shellcheck -s bash "${shell_files[@]}"
 shfmt -ln bash -d -i 4 -ci "${shell_files[@]}"
 shfmt -ln bats -d -i 4 -ci tests/*.bats
 bats tests
-git config --file .gitconfig --list >/dev/null
-fastfetch -c .config/fastfetch/config.jsonc >/dev/null
+git config --file home/.gitconfig --list >/dev/null
+fastfetch -c home/.config/fastfetch/config.jsonc >/dev/null

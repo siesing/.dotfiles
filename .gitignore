@@ -30,7 +30,8 @@ Thumbs.db
 *.orig
 
 # System-specific files that vary by machine
-.config/*/session*
-.config/*/state*
-.config/*/cache*
-.bashrc.d/90-local.sh
+home/.config/*/session*
+home/.config/*/state*
+home/.config/*/cache*
+home/.bashrc.d/90-local.sh
+/.bashrc.d/90-local.sh

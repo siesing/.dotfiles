@@ -29,30 +29,39 @@ Git configuration.
 
     git clone https://github.com/siesing/.dotfiles.git "$HOME/.dotfiles"
     cd "$HOME/.dotfiles"
-    stow --simulate --verbose .
+    stow --dir="$PWD" --simulate --verbose --target="$HOME" home
 
-The location matters: from `$HOME/.dotfiles`, Stow's default target is
-`$HOME`, so the symlink magic lands where intended.
-Back up and inspect conflicts. If the preview looks right, give the
-dotfiles a high-five:
+Only the `home/` package is installed. Always run these commands from the
+checkout root so Stow reads `.stowrc` and creates individual file links.
+Back up and inspect conflicts before applying the preview.
 
-    stow .
+    stow --dir="$PWD" --target="$HOME" home
 
 ## Updating an existing installation
 
-After pulling changes, run the preview from the checkout you installed.
-Restowing removes stale module links and replaces older directory links
-with individual file links.
+### Migrating from the old root package
 
-    stow --simulate --verbose --restow --target="$HOME" .
+If you installed with `stow .`, **before pulling this layout change**, back
+up machine-specific files such as `90-local.sh` outside the checkout.
+Check for linked directories with `ls -ld ~/.bashrc.d ~/.config ~/.config/fastfetch`.
+Preview removal from the old checkout and inspect every affected link.
 
-Inspect the planned removals and back up local files first. If an older
-installation linked all of `~/.bashrc.d` or `~/.config` into the checkout,
-move machine-specific files such as `90-local.sh` out of the checkout
-before restowing. Restore them under the new directories in your home
-afterward. When the preview looks right, apply it and open a new shell.
+    stow --dir="$PWD" --simulate --verbose --delete --target="$HOME" .
+    stow --dir="$PWD" --delete --target="$HOME" .
 
-    stow --restow --target="$HOME" .
+Then update the checkout and follow the installation steps above. Restore
+local files under the real directories in your home and open a fresh shell.
+If you already updated, inspect any dangling links with `readlink` and
+remove only links that still point at the old checkout paths before installing.
+The new root ignores all paths for `stow .`.
+
+### Updating the home package
+
+After pulling changes, preview removal of stale links and installation of
+new files. Check the preview before applying it.
+
+    stow --dir="$PWD" --simulate --verbose --restow --target="$HOME" home
+    stow --dir="$PWD" --restow --target="$HOME" home
 
 ## Give Git your own identity
 
@@ -153,9 +162,9 @@ unless your startup files define them again.
 
 ## Package shortcuts
 
-[`50-apt-aliases.sh`](.bashrc.d/50-apt-aliases.sh) defines the `a` shortcuts
+[`50-apt-aliases.sh`](home/.bashrc.d/50-apt-aliases.sh) defines the `a` shortcuts
 for Debian and Ubuntu. For example, `ainstall git` runs `sudo apt install git`.
-[`60-flatpak-aliases.sh`](.bashrc.d/60-flatpak-aliases.sh) uses `f` for Flatpak.
+[`60-flatpak-aliases.sh`](home/.bashrc.d/60-flatpak-aliases.sh) uses `f` for Flatpak.
 
 | Alias | Command |
 | --- | --- |
@@ -198,8 +207,8 @@ the package. Additional
 
 ## Uninstall
 
-    stow --simulate --delete --verbose .
-    stow --delete .
+    stow --dir="$PWD" --simulate --delete --verbose --target="$HOME" home
+    stow --dir="$PWD" --delete --target="$HOME" home
 
 ## Troubleshooting
 

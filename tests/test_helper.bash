@@ -17,7 +17,7 @@ setup_test_home() {
     mkdir -- "$TEST_HOME" "$TEST_ROOT/bin"
     export PATH="$TEST_ROOT/bin:$PATH"
     export HOME="$TEST_HOME"
-    export FUNCTIONS_FILE="${FUNCTIONS_FILE:-$REPO_ROOT/.bashrc.d/20-functions.sh}"
+    export FUNCTIONS_FILE="${FUNCTIONS_FILE:-$REPO_ROOT/home/.bashrc.d/20-functions.sh}"
     unset BASH_ENV HISTFILE
 }
 
