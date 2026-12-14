@@ -48,6 +48,88 @@ setup() {
     [ ! -e archive.zip.extracted ]
 }
 
+@test "extract selects the standalone decompressor and streams the file through it" {
+    ln -s "$(type -P mkdir)" "$TEST_ROOT/bin/mkdir"
+    for tool in bzip2 xz; do
+        stub_command "$tool" '
+            [[ $# == 1 && $1 == -dc ]] || exit 42
+            read -r data || exit 1
+            echo "${0##*/} $data"'
+    done
+    for file in "my file.bz2" "my file.xz"; do
+        echo payload >"$file"
+        PATH="$TEST_ROOT/bin" run -0 extract "$file"
+    done
+    [ "$(cat 'my file.bz2.extracted/my file')" = "bzip2 payload" ]
+    [ "$(cat 'my file.xz.extracted/my file')" = "xz payload" ]
+}
+
+@test "extract passes archive and destination as separate arguments to bsdtar" {
+    touch "my archive.zip"
+    ln -s "$(type -P mkdir)" "$TEST_ROOT/bin/mkdir"
+    stub_command bsdtar 'printf "<%s>" "$@"; echo'
+    PATH="$TEST_ROOT/bin" run -0 extract "my archive.zip"
+    [ "${lines[0]}" = '<--no-same-owner><--no-same-permissions><-xf><my archive.zip><-C><my archive.zip.extracted>' ]
+}
+
+@test "extract expands real bzip2 and xz files when available" {
+    command -v bzip2 >/dev/null && command -v xz >/dev/null || skip "requires bzip2 and xz"
+    printf 'payload' | bzip2 >file.bz2
+    printf 'payload' | xz >file.xz
+    for file in file.bz2 file.xz; do
+        run -0 extract "$file"
+        [ "$(cat "$file.extracted/file")" = payload ]
+    done
+}
+
+@test "extract unpacks a real ZIP file when bsdtar is available" {
+    command -v bsdtar >/dev/null || skip "requires bsdtar"
+    printf 'payload' >member
+    bsdtar --format=zip -cf archive.zip member
+    run -0 extract archive.zip
+    [ "$(cat archive.zip.extracted/member)" = payload ]
+}
+
+@test "count_files follows only the starting link and accepts find expression names" {
+    mkdir '!' '('
+    touch '!/one' '(/two'
+    ln -s ../'(' '!/nested'
+    ln -s '!' start
+    for dir in start '!' '('; do
+        run -0 count_files "$dir"
+        [ "$output" = 1 ]
+    done
+}
+
+@test "count_files accepts an existing relative directory beginning with a dash" {
+    mkdir -p -- "$TEST_ROOT/-files/nested"
+    touch -- "$TEST_ROOT/-files/one" "$TEST_ROOT/-files/nested/two"
+    builtin cd -- "$TEST_ROOT"
+    run -0 count_files -files
+    [ "$output" = 2 ]
+}
+
+@test "count_files counts hidden and unusual filenames, skipping symlinks" {
+    touch .hidden "with spaces" $'two\nlines'
+    ln -s .hidden link
+    run -0 count_files
+    [ "$output" = 3 ]
+}
+
+@test "count_files propagates find failures without printing a count" {
+    stub_command find 'exit 73'
+    set +o pipefail
+    run -73 count_files "$TEST_HOME"
+    [ -z "$output" ]
+}
+
+@test "count_files suppresses partial output when wc fails" {
+    stub_command wc 'cat >/dev/null; echo 1; exit 42'
+    set +o pipefail
+    run -42 count_files "$TEST_HOME"
+    [ -z "$output" ]
+}
+
 @test "ff treats wildcard characters literally and ignores case" {
     mkdir -- -dir
     touch -- '-dir/.fOo[*?\bar' '-dir/foo123bar'
@@ -55,16 +137,28 @@ setup() {
     [ "$output" = './-dir/.fOo[*?\bar' ]
 }
 
+@test "search_text prefers rg, passes literal arguments and preserves its exit status" {
+    mkdir "my dir"
+    stub_command grep 'exit 1'
+    stub_command rg 'printf "<%s>" "$@"; exit 42'
+    PATH="$TEST_ROOT/bin" run -42 search_text '-a.b' "my dir"
+    [ "$output" = '<--no-config><--hidden><--no-ignore><-g><!.git><-nHF><--><-a.b><my dir>' ]
+}
+
 @test "search_text finds literal hidden-file matches with path and line using rg or grep" {
     mkdir .git
     printf 'line one\n-a.b\n-axb\n' >.hidden
     cp .hidden .git/ignored
-    run -0 search_text '-a.b'
-    [ "$output" = './.hidden:2:-a.b' ]
-    ln -s "$(command -v grep)" "$TEST_ROOT/bin/grep"
+    ln -s "$(type -P grep)" "$TEST_ROOT/bin/grep"
     PATH="$TEST_ROOT/bin" run -0 search_text '-a.b'
     [ "$output" = './.hidden:2:-a.b' ]
-    run -1 search_text missing
+    PATH="$TEST_ROOT/bin" run -1 search_text missing
+    if command -v rg >/dev/null; then
+        ln -s "$(type -P rg)" "$TEST_ROOT/bin/rg"
+        PATH="$TEST_ROOT/bin" run -0 search_text '-a.b'
+        [ "$output" = './.hidden:2:-a.b' ]
+        PATH="$TEST_ROOT/bin" run -1 search_text missing
+    fi
 }
 
 @test "recent_files honors the time window and validates its arguments" {

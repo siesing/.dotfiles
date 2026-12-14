@@ -13,6 +13,23 @@ _dotfiles_require_command() {
     return 127
 }
 
+_dotfiles_find_entries() {
+    local dir=$1 caller
+    shift
+    [[ -d $dir ]] || {
+        for caller in "${FUNCNAME[@]}"; do
+            [[ $caller == _dotfiles_* ]] || break
+        done
+        _dotfiles_error "$caller" "'$dir' is not a directory"
+        return 1
+    }
+    # find treats these starting paths as expressions, even after --.
+    case $dir in
+        -* | '!' | '(') dir=./$dir ;;
+    esac
+    command find -H "$dir" "$@"
+}
+
 _dotfiles_list_directory() {
     local tool
     for tool in eza exa; do
@@ -141,14 +158,10 @@ bak() (
         return 1
     fi
 
-    local base=$src.bak tmp error_file
+    local base=$src.bak tmp error
     umask 077
-    tmp=$(mktemp -- "${base}.tmp.XXXXXX") || return 1
-    if ! error_file=$(mktemp -- "${base}.error.XXXXXX"); then
-        rm -f -- "$tmp"
-        return 1
-    fi
-    trap 'rm -f -- "$tmp" "$error_file"' EXIT INT TERM
+    tmp=$(command mktemp -- "${base}.tmp.XXXXXX") || return 1
+    trap 'command rm -f -- "$tmp"' EXIT INT TERM
 
     if ! command cp --preserve=all --dereference -- "$opened" "$tmp"; then
         _dotfiles_error bak "copy failed"
@@ -165,8 +178,8 @@ bak() (
             dst=$base.$index
         fi
 
-        if command ln -T -- "$tmp" "$dst" 2>|"$error_file"; then
-            command rm -f -- "$tmp" "$error_file"
+        if error=$(command ln -T -- "$tmp" "$dst" 2>&1); then
+            command rm -f -- "$tmp"
             trap - EXIT INT TERM
             printf 'Created %s\n' "$dst"
             return 0
@@ -175,7 +188,7 @@ bak() (
             ((++index))
             continue
         fi
-        _dotfiles_error bak "cannot create '$dst': $(<"$error_file")"
+        _dotfiles_error bak "cannot create '$dst': $error"
         return 1
     done
 )

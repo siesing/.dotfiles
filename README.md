@@ -85,10 +85,10 @@ such as `90-local.sh` use the shell's usual alias settings.
 | --- | --- |
 | `15-shell.sh` | Append history and load system Bash completion when available |
 | `20-functions.sh` | Shared helpers, navigation, backups and history |
-| `25-files.sh` | Extraction and file searches |
+| `25-files.sh` | Extraction, file counts and searches |
 | `30-aliases-core.sh` | Everyday shortcuts |
 | `35-disk.sh` | Disk usage and file sizes |
-| `40-aliases-system.sh` | File counts, services, logs and power controls |
+| `40-aliases-system.sh` | Services, logs and power controls |
 | `45-network.sh` | Addresses, ports and WireGuard |
 | `50-apt-aliases.sh`, `60-flatpak-aliases.sh` | Package shortcuts |
 | `65-git.sh` | Git reporting for dot_status |
@@ -214,6 +214,9 @@ the package. Additional
 ## Check everything
 
     ./scripts/check
+
+CI also installs `ripgrep`, `libarchive-tools`, `bzip2` and `xz-utils` to test
+search and extraction with the real tools. They remain optional locally.
 
 ## Uninstall
 

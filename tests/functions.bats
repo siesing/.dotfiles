@@ -133,6 +133,21 @@ setup() {
     cmp "$src" "$src.bak.2"
 }
 
+@test "bak bypasses local mktemp and rm functions, including during cleanup" {
+    bak_with_local_functions() {
+        mktemp() { return 73; }
+        rm() { return 74; }
+        bak "$@"
+    }
+    touch "$HOME/source"
+    run -0 bak_with_local_functions "$HOME/source"
+    [ -f "$HOME/source.bak" ]
+    stub_command cp 'exit 1'
+    run -1 bak_with_local_functions "$HOME/source"
+    local files=("$HOME"/*)
+    [ "${#files[@]}" -eq 2 ]
+}
+
 @test "bak cleans temporary files on copy and publication failure" {
     touch "$TEST_HOME/source"
     stub_command ln 'echo "link failed" >&2; exit 1'
@@ -209,10 +224,6 @@ setup() {
         source "$FUNCTIONS_FILE" && history -s sample && ch sample
     '
     [[ "$output" == *"grep failed"* ]]
-}
-
-@test "sourcing helpers preserves options IFS and umask" {
-    assert_source_preserves_state "$FUNCTIONS_FILE"
 }
 
 @test "up follows physical parents and lists the destination only once" {

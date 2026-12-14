@@ -1,21 +1,5 @@
 # shellcheck shell=bash
 
-count_files() {
-    if (($# > 1)); then
-        printf 'Usage: count_files [directory]\n' >&2
-        return 2
-    fi
-    _dotfiles_require_command find count_files || return
-    local count
-    count=$(
-        _dotfiles_find_entries "${1:-.}" -type f -printf '\0' | command wc -c
-        local pipeline_status=("${PIPESTATUS[@]}")
-        ((pipeline_status[0] == 0)) || exit "${pipeline_status[0]}"
-        ((pipeline_status[1] == 0)) || exit "${pipeline_status[1]}"
-    ) || return
-    printf '%s\n' "$count"
-}
-
 _dotfiles_list_services() {
     local helper=$1 filter=$2
     shift 2

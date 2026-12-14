@@ -13,8 +13,18 @@ setup() {
     wait "$!"
 }
 
+@test "each bundled module preserves shell options, IFS and umask" {
+    for module in "$HOME"/.bashrc.d/*.sh; do
+        assert_source_preserves_state "$module"
+    done
+}
+
+@test "interactive startup preserves shell options, IFS and umask" {
+    assert_source_preserves_state "$REPO_ROOT/home/.bashrc" -i
+}
+
 @test "interactive startup provides the expected aliases without shadowing generic commands" {
-    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         [[ ${BASH_ALIASES[lns]} == "ln -s --" ]] || exit 1
         [[ ${BASH_ALIASES[finfo]} == "flatpak info" ]] || exit 1
         for action in update upgrade install remove autoremove search info list clean upgradable; do
@@ -26,11 +36,10 @@ setup() {
             ! alias "$name" >/dev/null 2>&1 || exit 1
         done
     '
-    [ "$status" -eq 0 ]
 }
 
 @test "Debian and Ubuntu shortcuts map to the expected APT commands" {
-    run bash --noprofile --norc -c '
+    run -0 bash --noprofile --norc -c '
         source "$HOME/.bashrc.d/50-apt-aliases.sh" || exit 1
         [[ ${#BASH_ALIASES[@]} == 10 ]] || exit 1
         for action in update upgrade install remove autoremove clean; do
@@ -41,7 +50,6 @@ setup() {
         [[ ${BASH_ALIASES[alist]} == "apt list --installed" ]] || exit 1
         [[ ${BASH_ALIASES[aupgradable]} == "apt list --upgradable" ]]
     '
-    [ "$status" -eq 0 ]
 }
 
 @test "wget resumes only when invoked through wgetc" {
@@ -66,41 +74,49 @@ setup() {
 @test "dot shortcuts ascend one to three levels and list the destination" {
     stub_command eza ':'
     mkdir -p -- "$TEST_ROOT/a/b/c/d/e/f"
-    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         cd "$TEST_ROOT/a/b/c/d/e/f" >/dev/null || exit 1
         .. && [[ $PWD == "$TEST_ROOT/a/b/c/d/e" ]] || exit 1
         ... && [[ $PWD == "$TEST_ROOT/a/b/c" ]] || exit 1
         .... && [[ $PWD == "$TEST_ROOT" ]]
     '
-    [ "$status" -eq 0 ]
     [[ "$output" == *"(1 dir(s), 0 file(s))"* ]]
 }
 
 @test "interactive startup exposes system helper functions" {
-    run bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         for helper in count_files public_ip open_ports services_active \
             services_all services_running wg_up wg_down system_reboot \
             system_shutdown; do
             declare -F "$helper" >/dev/null || exit 1
         done
     '
-    [ "$status" -eq 0 ]
 }
 
-@test "dot_help covers every bundled alias and public function" {
+@test "dot_help lists exactly the bundled aliases, public functions and cd" {
     run -0 env -i HOME="$HOME" PATH="$PATH" bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
         help_text=$(dot_help) || exit 1
+        declare -A commands=([cd]=1)
         shopt -s extdebug
         for name in "${!BASH_ALIASES[@]}" $(compgen -A function); do
             [[ $name == _* ]] && continue
             if [[ ! -v BASH_ALIASES[$name] && $(declare -F "$name") != *"$HOME/.bashrc.d/"* ]]; then
                 continue
             fi
-            cut -d " " -f1 <<<"$help_text" | grep -Fxq -- "$name" || {
-                echo "Missing help for $name"
+            commands[$name]=1
+        done
+        while read -r name rest; do
+            [[ -z $name || $name == \[*\] ]] && continue
+            [[ -v commands[$name] ]] || {
+                echo "Unknown or duplicate command in help: $name"
                 exit 1
             }
-        done
+            unset "commands[$name]"
+        done <<<"$help_text"
+        if ((${#commands[@]})); then
+            echo "Missing help for ${!commands[*]}"
+            exit 1
+        fi
     '
 }
 
@@ -123,6 +139,17 @@ setup() {
         frunning
     '
     [[ $output == *$'flatpak list --app\nflatpak remote-ls --updates\nflatpak ps'* ]]
+}
+
+@test "disk_usage replaces earlier aliases and allows later local overrides" {
+    echo "alias disk_usage=old" >"$HOME/.alias"
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+        [[ $(type -t disk_usage) == function ]]
+    '
+    echo "alias disk_usage=local_override" >"$HOME/.bashrc.d/90-local.sh"
+    run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
+        [[ ${BASH_ALIASES[disk_usage]} == local_override ]]
+    '
 }
 
 @test "disk aliases report storage and forward paths with spaces" {

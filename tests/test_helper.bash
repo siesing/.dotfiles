@@ -28,13 +28,18 @@ stub_command() {
 }
 
 assert_source_preserves_state() {
+    local file=$1
+    shift
     # shellcheck disable=SC2016 # The child shell expands its own parameters and state.
-    run -0 bash --noprofile --norc -c '
+    run -0 bash --noprofile --norc "$@" -c '
         set +e +u
         set +o pipefail
         IFS=" "
         umask 0022
         source "$1" || exit 1
+        if [[ $- == *i* ]]; then
+            declare -F dot_help >/dev/null && shopt -q expand_aliases || exit 1
+        fi
         [[ ! -o errexit && ! -o nounset && ! -o pipefail && $IFS == " " && $(umask) == 0022 ]]
-    ' _ "$1"
+    ' _ "$file"
 }

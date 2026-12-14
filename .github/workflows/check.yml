@@ -5,15 +5,22 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref_type == 'branch' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     container: debian:trixie-slim
     steps:
       - name: Install verification tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends bash-completion bats ca-certificates fastfetch git gzip shellcheck shfmt stow tar
+          apt-get install -y --no-install-recommends \
+            bash-completion bats bzip2 ca-certificates fastfetch git gzip \
+            libarchive-tools ripgrep shellcheck shfmt stow tar xz-utils
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
