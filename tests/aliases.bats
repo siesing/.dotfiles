@@ -106,7 +106,7 @@ setup() {
             commands[$name]=1
         done
         while read -r name rest; do
-            [[ -z $name || $name == \[*\] ]] && continue
+            [[ -z $name || $name == ────────── ]] && continue
             [[ -v commands[$name] ]] || {
                 echo "Unknown or duplicate command in help: $name"
                 exit 1
@@ -124,7 +124,11 @@ setup() {
     source "$FUNCTIONS_FILE"
     source "$REPO_ROOT/home/.bashrc.d/85-dotfiles.sh"
     run -0 dot_help network
+    [[ $output == "──────────  [NETWORK]"* ]]
     [[ $output == *local_ips* && $output == *port_info* && $output != *ainstall* ]]
+    local network_help=$output
+    run -0 dot_help NETWORK
+    [[ $output == "$network_help" ]]
     run -0 dot_help logs
     [[ $output == 'logs SERVICE'* && $output != *services_failed* ]]
     run -1 dot_help missing
