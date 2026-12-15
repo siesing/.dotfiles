@@ -1,100 +1,136 @@
-[navigation]
-cl [DIR]                   List and count entries, optionally changing directory first
-cd [DIR]                   Change directory (Bash builtin). Defaults to HOME
-home                       Go to your home directory without listing it
-..                         Go up one level and list the destination
-...                        Go up two levels and list the destination
-....                       Go up three levels and list the destination
-mkcd DIR                   Create and enter a directory
-up [LEVELS]                Go up one or more levels and list the destination
+──────────  [NAVIGATION]   Change directory  ───────────────────────────────────
 
-[files]
-ls                         List entries with automatic color
+cd [DIR]                   Change directory (default $HOME)
+cl [DIR]                   Change to DIR if given, then list and count entries
+home                       Go home without listing entries
+mkcd DIR                   Create and enter a directory
+
+..                         Go up one level and list entries
+...                        Go up two levels and list entries
+....                       Go up three levels and list entries
+up [LEVELS]                Go up LEVELS and list entries (default 1)
+
+
+──────────  [FILES]        List, manage and find files  ────────────────────────
+
 la                         Include hidden entries
 ll                         Show a long listing
 lla                        Show a long listing including hidden entries
+ls                         List entries with automatic color
 lt                         Sort by size with directories first
-lns TARGET LINK            Create a symbolic link
+
+bak [--follow] FILE        Back up FILE (--follow saves target beside symlink)
 cpv SOURCE DEST            Copy with rsync progress
 exe FILE                   Make a file executable
-bak [--follow] FILE        Back up a file. With --follow, copy the target beside the link
-tarc ARCHIVE               List a tar archive
+lns TARGET LINK            Create a symbolic link
+
 extract ARCHIVE            Unpack into a new ARCHIVE.extracted directory
-count_files [DIR]          Count regular files recursively
-ff TEXT [DIR]              Find filenames containing text, ignoring case
-fdir TEXT [DIR]            Find directory names containing text, ignoring case
-empty_dirs [DIR]           Find empty directories recursively
+tarc ARCHIVE               List a tar archive
+
 broken_links [DIR]         Find broken symbolic links recursively
-search_text TEXT [DIR]     Find literal text and print matching lines with line numbers
-recent_files [MIN [DIR]]   Find files modified in the last 60 minutes by default
+count_files [DIR]          Count regular files recursively
+empty_dirs [DIR]           Find empty directories recursively
+fdir TEXT [DIR]            Find directory names containing text, ignoring case
+ff TEXT [DIR]              Find filenames containing text, ignoring case
+recent_files [MIN [DIR]]   Find files modified within MIN minutes (default 60)
+
 grep PATTERN [FILE]        Highlight matching text
+search_text TEXT [DIR]     Show lines containing literal TEXT with line numbers
 
-[disk]
-disk_free                  Show filesystem types, used space and free space
-dir_size [PATH...]         Summarize space used by each path
+
+──────────  [DISK]         Devices and space usage  ────────────────────────────
+
+disk_free                  Show filesystem types and used and free space
 disks                      List storage devices, partitions and mount points
-disk_usage [DIR]           Show disk usage of immediate entries, largest first
-largest_files [DIR [N]]    List the N largest files recursively (default 10)
 
-[network]
-http_status URL            Show HTTP status, redirects, final URL and response time
-network_info               Show addresses, routes, DNS, WireGuard and public IP via ipinfo.io
+dir_size [PATH...]         Summarize space used by each path
+disk_usage [DIR]           Show sizes of immediate entries, largest first
+largest_files [DIR [N]]    Find the N largest files recursively (default 10)
+
+
+──────────  [NETWORK]      Addresses, ports and connections  ───────────────────
+
 local_ips                  List addresses on active interfaces
+network_info               IPs, routes, DNS, WireGuard and public IP (ipinfo.io)
 public_ip                  Look up your public IP using ipinfo.io
+
 open_ports                 Show local listening sockets
 port_info PORT             Show listeners on a local port, e.g. port_info 5173
-wg_up [INTERFACE]          Start WireGuard (default wg0)
-wg_down [INTERFACE]        Stop WireGuard (default wg0)
-wg_status [INTERFACE]      Inspect WireGuard (default wg0)
+
+http_status URL            Show status, redirects, final URL and response time
 wgetc URL                  Resume an interrupted download of the same file
 
-[system]
-boot_time                  Show boot time and the ten slowest units to activate
+wg_down [INTERFACE]        Stop WireGuard (default wg0)
+wg_status [INTERFACE]      Inspect WireGuard (default wg0)
+wg_up [INTERFACE]          Start WireGuard (default wg0)
+
+
+──────────  [SYSTEM]       Boot, services and logs  ────────────────────────────
+
 boot_errors                Show errors from this boot
+boot_time                  Show boot time and the 10 slowest units to start
+
+logs SERVICE [LINES]       Show recent journal entries, e.g. logs nginx 50
 services_active            List active services
 services_all               List loaded services including inactive units
-services_installed         List installed service files and their enablement states
-services_running           List running services
 services_failed            List failed services
-logs SERVICE [LINES]       Show recent journal entries, e.g. logs nginx 50
+services_installed         List installed service files and enablement states
+services_running           List running services
+
 system_reboot              Reboot immediately with sudo
 system_shutdown            Power off immediately with sudo
 
-[apt]
+
+──────────  [APT]          Debian packages  ────────────────────────────────────
+
+ainfo PACKAGE              Show package information
+alist                      List installed packages
+asearch TEXT               Search package descriptions
+
 aupdate                    Refresh package indexes
 aupgradable                List available upgrades
 aupgrade                   Upgrade installed packages
+
+aautoremove                Remove unused dependencies
+aclean                     Clear downloaded packages
 ainstall PACKAGE           Install a package
 aremove PACKAGE            Remove a package
-aautoremove                Remove unused dependencies
-asearch TEXT               Search package descriptions
-aclean                     Clear downloaded packages
-ainfo PACKAGE              Show package information
-alist                      List installed packages
 
-[flatpak]
+
+──────────  [FLATPAK]      Applications and runtimes  ──────────────────────────
+
+finfo REF                  Show details of an installed application or runtime
+fremotes                   List configured remotes
+fsearch TEXT               Search Flatpak remotes
+
 flist                      List installed Flatpak applications only
-fupdates                   List available Flatpak updates
 frunning                   List running Flatpak applications
+
+fupdate                    Update applications and runtimes
+fupdates                   List available Flatpak updates
+
 finstall REF               Install an application or runtime
 fremove REF                Uninstall an application or runtime
-fsearch TEXT               Search Flatpak remotes
-fupdate                    Update applications and runtimes
-fremotes                   List configured remotes
-finfo REF                  Show details of an installed application or runtime
 
-[shell]
-bash_reload                Check startup syntax and restart interactive Bash if no jobs remain
-h                          Show command history
+
+──────────  [SHELL]        History and session  ────────────────────────────────
+
 ch TEXT                    Search history for literal text
-now                        Show date and time
-c                          Clear the terminal
-x                          Exit the shell
-bye                        Exit the shell
+h                          Show command history
 
-[dotfiles]
-dot                        Enter and list the checkout that supplied these helpers
-dot_doctor                 Check installed links and dependencies
+bash_reload                Check syntax and restart Bash if no jobs remain
+c                          Clear the terminal
+now                        Show date and time
+
+bye                        Exit the shell
+x                          Exit the shell
+
+
+──────────  [DOTFILES]     Help and repository checks  ─────────────────────────
+
+dot                        Enter and list the active dotfiles checkout
+dot_help [TOPIC]           List commands or filter by category or command name
+
 dot_check                  Run repository checks and tests
-dot_status                 Show Git status and preview Stow updates and removals
-dot_help [TOPIC]           List commands or filter by category or name, e.g. dot_help disk
+dot_doctor                 Check installed links and dependencies
+dot_status                 Show Git status and preview Stow changes

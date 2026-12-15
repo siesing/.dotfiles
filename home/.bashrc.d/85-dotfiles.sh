@@ -83,12 +83,14 @@ dot_help() {
         printf 'Usage: dot_help [category|command]\n' >&2
         return 2
     fi
-    local topic=${1-} line category="" found=0
+    local topic=${1-} line name category="" found=0
     while IFS= read -r line; do
-        if [[ $line == \[*\] ]]; then
-            category=${line:1:-1}
+        name=${line#──────────  }
+        name=${name%% *}
+        if [[ $name == \[*\] ]]; then
+            category=${name:1:-1}
         fi
-        if [[ -z $topic || $category == "$topic" || ${line%% *} == "$topic" ]]; then
+        if [[ -z $topic || $category == "${topic^^}" || $name == "$topic" ]]; then
             printf '%s\n' "$line"
             found=1
         fi
