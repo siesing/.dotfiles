@@ -7,8 +7,12 @@ esac
 
 [[ $- != *i* ]] && return
 
-# The prompt icons require a Nerd Font.
-PS1="\w\n   "
+# One-line prompt using standard terminal characters.
+if [[ ${TERM:-dumb} == dumb || -n ${NO_COLOR:-} ]]; then
+    PS1='\W \$ '
+else
+    PS1='\[\e[1;36m\]\W\[\e[0m\] \$ '
+fi
 export -n PS1
 
 if [[ -r $HOME/.bash_aliases ]]; then
