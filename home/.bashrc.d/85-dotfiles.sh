@@ -95,7 +95,7 @@ dot_help() {
             found=1
         fi
     done <"$_dotfiles_root/docs/commands.txt" || return
-    if ((! found)); then
+    if ((found == 0)); then
         _dotfiles_error dot_help "unknown topic '$topic'. Run dot_help to list all commands"
     fi
 }
