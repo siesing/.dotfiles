@@ -29,7 +29,7 @@ setup() {
 
 @test "the Bash prompt stays local even if PS1 was exported" {
     PS1=old run -0 bash --noprofile --rcfile "$REPO_ROOT/home/.bashrc" -ic '
-        [[ $PS1 == *"\w"* ]] && ! printenv PS1
+        [[ $PS1 == *"\W"* ]] && ! printenv PS1
     '
 }
 
